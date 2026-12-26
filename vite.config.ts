@@ -21,6 +21,7 @@ const config = defineConfig({
     devtools(),
     nitro({
       handlers: [
+        { route: "/**", middleware: true, handler: "./src/server/middleware/training-crawlers.ts" },
         { route: "/**", middleware: true, handler: "./src/server/middleware/forwarded-proto.ts" },
       ],
       rollupConfig: { external: [/^@sentry\//] },

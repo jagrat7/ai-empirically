@@ -118,6 +118,8 @@ The view is built once and kept until the snapshot or a source's payload changes
 
 `public/robots.txt` keeps crawlers off `/examples?…`. The page's filters combine into endless addresses for the same posts, and in December 2026 crawlers following them made up nine in ten requests and slowed every page. The model filters on Examples are buttons, not links, for the same reason. The bots that preview a shared link are still let in.
 
+Crawlers that collect pages to train AI models are kept off the whole site. `robots.txt` names them, and [`training-crawlers.ts`](../src/server/middleware/training-crawlers.ts) answers them with a `403` before a page is built, because Meta's kept coming after `robots.txt` told it not to. A crawler added to one list goes in the other. Search crawlers, including the AI ones, and bots that open a page because a person asked, such as `ChatGPT-User`, are let in. Scrapers that pretend to be browsers still get through.
+
 ## The examples
 
 Every change to the examples is one Neon transaction that also adds one to the `examples` row of `revisions`. Changes include discovery's new posts, a refresh's new counts, and a block. The server that made the change then reads the view from Neon once, keeps it, and publishes it to Redis with its revision. Every other instance sees the new revision in `changed:examples` at its next stamps check, within 10 seconds. It downloads the copy in the background and goes on answering from memory until it has it.

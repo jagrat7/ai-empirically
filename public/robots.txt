@@ -8,6 +8,16 @@ User-agent: Slackbot
 User-agent: Discordbot
 Disallow:
 
+# Crawlers that collect pages to train AI models. The server refuses these too, since some ignore this file.
+User-agent: meta-externalagent
+User-agent: GPTBot
+User-agent: Reflectionbot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Amazonbot
+Disallow: /
+
 # The filters on Examples combine into endless addresses for the same posts.
 User-agent: *
 Disallow: /examples?
