@@ -11,7 +11,7 @@ A push to `main` that touches a watched path deploys. Railpack runs `bun install
 Set in the Railway dashboard. The `llm-graphs` service, under Settings:
 
 - **Source:** `jagrat7/llm-graphs`, branch `main`. Watch paths `src/**`, `public/**`, `package.json`, `bun.lock`, `vite.config.ts`, `tsconfig.json`, `tsr.config.json`, `.dockerignore`.
-- **Deploy:** healthcheck `/api/health`, timeout 60 s. Region Virginia. Restart on failure, 10 retries. Limits 1 vCPU, 1 GB.
+- **Deploy:** healthcheck `/api/health`, timeout 60 s. Region Virginia. Restart on failure, 10 retries. Limits 2 vCPU, 2 GB.
 - **Networking:** `aiempirically.fyi`, `llm-graphs.jr7.dev` and a generated `*.up.railway.app` domain, all on port 8080. `llm-graphs.jr7.dev` is the old domain. It stays attached so it keeps its certificate, and an edge rule (Settings → Edge → Edge Rules) redirects it with a 308 to `aiempirically.fyi`, keeping the path and query. The Hobby plan allows 2 custom domains per service, so there's no `www`.
 
 Variables, on the service. Railway passes them to the build too, which is where `VITE_` ones are read:
