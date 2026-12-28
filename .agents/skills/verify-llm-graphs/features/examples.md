@@ -5,7 +5,7 @@ The Examples page (`/examples`) shows real outputs people posted on X and Bluesk
 ## Sub-features
 
 - `examples-cap` caps a section that overflows and shows Show more; a section that fits has no toggle **(browser: [`examples-show-more.mjs`](../journeys/examples-show-more.mjs))**.
-- `examples-long-model-list` lets the posts fill the height of a model list beside them that is taller than the usual cap, with no gap under Show more **(browser: [`examples-long-model-list.mjs`](../journeys/examples-long-model-list.mjs), with the fixture)**.
+- `examples-long-model-list` scrolls a model list too long for its section inside the side column, so the section keeps its height **(browser: [`examples-long-model-list.mjs`](../journeys/examples-long-model-list.mjs), with the fixture)**.
 - `examples-first-posts` puts only the posts it draws in the HTML and fetches the rest after, with filters working before they arrive and when they never do **(browser: [`examples-first-posts.mjs`](../journeys/examples-first-posts.mjs))**.
 - `examples-readings-hidden` hides a section's benchmark readings below the `sm` breakpoint, so a phone goes straight from the heading to the posts; from `sm` up the list shows, in the sticky side column at `lg` **(browser)**.
 - `examples-pinned-toggle` keeps Show less at the bottom of the screen while a section is open **(browser)**.

@@ -331,6 +331,33 @@
 }
 
 /**
+ * Scrolls a list taller than its box, fading its bottom edge until it's scrolled to the end, so
+ * a cut list reads as more to come. A list that fits gets no fade.
+ */
+@utility scroll-fade-y {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  animation: fade-more-below linear both;
+  animation-timeline: scroll(self);
+}
+
+@keyframes fade-more-below {
+  from,
+  to {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  }
+
+  from,
+  80% {
+    mask-size: 100% 100%;
+  }
+
+  to {
+    mask-size: 100% calc(100% + 3rem);
+  }
+}
+
+/**
  * On a phone, bars wider than the screen fade out at its right edge until they're scrolled to
  * the end, so a cut group reads as more to come.
  */
