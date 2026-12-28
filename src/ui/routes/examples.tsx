@@ -310,6 +310,15 @@ function ExamplesPage() {
   )
 }
 
+/** Tells the section how tall its models are, so the posts beside a long list fill its height. */
+function shareHeight(models: HTMLDivElement) {
+  const observer = new ResizeObserver(() => {
+    models.parentElement?.style.setProperty("--models-height", `${models.offsetHeight}px`)
+  })
+  observer.observe(models)
+  return () => observer.disconnect()
+}
+
 function CategoryExamples({
   graph,
   listed,
@@ -362,7 +371,10 @@ function CategoryExamples({
       aria-labelledby={headingId}
       className="border-border/60 grid scroll-mt-(--header-height) grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 border-t py-6 max-sm:gap-y-3 max-sm:py-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
     >
-      <div className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
+      <div
+        ref={shareHeight}
+        className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start"
+      >
         <div className="flex items-center gap-2">
           <h2 id={headingId} className="text-title min-w-0 font-medium">
             <a
@@ -430,7 +442,7 @@ function CategoryExamples({
             ))}
         </ul>
       </div>
-      <ShowMore className="max-sm:max-h-[49rem]">
+      <ShowMore className="max-sm:max-h-[49rem] lg:max-h-[max(min(44rem,80dvh),calc(var(--models-height,0px)-var(--control-lg)))]">
         <div className={X_POST_ROW_CLASS}>
           {listed.slice(0, FIRST_CARDS).map(cardOf)}
           <ShowMoreRest>{listed.slice(FIRST_CARDS).map(cardOf)}</ShowMoreRest>
