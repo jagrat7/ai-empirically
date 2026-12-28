@@ -29,7 +29,9 @@ const QUADRANT_WORD_SIZE = CHART_AXIS_TITLE_SIZE
 /** The words' own class: they keep the point labels' halo, but stay on a phone. */
 const CHART_QUADRANT_LABEL_CLASS = "chart-quadrant-label"
 /** Space between a word and the line or plot edge it sits against. */
-const QUADRANT_WORD_INSET = 8
+const QUADRANT_WORD_INSET = 12
+/** Clear space above and below the cross, so its arrowheads stay off the controls around the plot. */
+const QUADRANT_MARGIN = 16
 /** How far an arrowhead's barbs reach back along the axis, and out to either side. */
 const QUADRANT_ARROW_LENGTH = 7
 const QUADRANT_ARROW_SPREAD = 4
@@ -337,6 +339,7 @@ export function quadrantDefinition(
       x: { scale: paddedScale(data, "x"), nice: false, grid: false, axis: false },
       y: { scale: paddedScale(data, "y"), nice: false, grid: false, axis: false },
     },
+    margin: { top: QUADRANT_MARGIN, bottom: QUADRANT_MARGIN },
     theme: CHART_THEME,
     focusRing: { radius: FOCUS_RING_RADIUS, strokeWidth: 1.5, fill: "none" },
     maxFocusDistance: reach,
