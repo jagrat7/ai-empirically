@@ -362,7 +362,7 @@ function CategoryExamples({
       aria-labelledby={headingId}
       className="border-border/60 grid scroll-mt-(--header-height) grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 border-t py-6 max-sm:gap-y-3 max-sm:py-5 lg:grid-cols-[15rem_minmax(0,1fr)]"
     >
-      <div className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:self-start">
+      <div className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:flex lg:max-h-[calc(min(44rem,80dvh)+var(--control-lg))] lg:flex-col lg:self-start">
         <div className="flex items-center gap-2">
           <h2 id={headingId} className="text-title min-w-0 font-medium">
             <a
@@ -394,7 +394,7 @@ function CategoryExamples({
             {metricAxisLabel(graph.y, source, info)}
           </p>
         ) : null}
-        <ul className="-mx-1.5 mt-1 grid grid-cols-[minmax(0,1fr)] gap-x-6 max-sm:hidden sm:max-lg:grid-cols-2">
+        <ul className="lg:scroll-fade-y -mx-1.5 mt-1 grid grid-cols-[minmax(0,1fr)] gap-x-6 max-sm:hidden sm:max-lg:grid-cols-2 lg:min-h-0">
           {ranked
             .toSorted((left, right) => (reading(right) ?? -Infinity) - (reading(left) ?? -Infinity))
             .map((model) => (
