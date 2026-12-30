@@ -1,7 +1,14 @@
 import { refreshServed, selectEdition } from "../editions"
 import { z } from "zod"
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, isKnownLevel, parseRows, reasoningFromEffort } from "../utils"
+import {
+  lookupName,
+  describeMetrics,
+  fetchOk,
+  isKnownLevel,
+  parseRows,
+  reasoningFromEffort,
+} from "../utils"
 import type { MetricReaders, MetricRow, MetricSource, SourcePayload } from "../provider.types"
 import { sourceCacheKey } from "#/packages/contracts"
 
@@ -95,13 +102,8 @@ function percent(fraction: number) {
   return `${(fraction * 100).toFixed(1)}%`
 }
 
-/** Frontier-Code writes `na` where it doesn't report an effort. */
-function reasoning(effort: string) {
-  return reasoningFromEffort(effort === "na" ? null : effort)
-}
-
 function configuration(row: FrontierCodeRow) {
-  return `${HARNESSES[row.harness] ?? row.harness} · FrontierCode ${VERSION}`
+  return `${lookupName(HARNESSES, row.harness) ?? row.harness} · FrontierCode ${VERSION}`
 }
 
 export class FrontierCodeProvider
@@ -159,7 +161,7 @@ export class FrontierCodeProvider
   }
   toMetricRows(payload: FrontierCodePayload): Array<MetricRow> {
     return payload.rows.map((row) => {
-      const { mode, level } = reasoning(row.effort)
+      const { mode, level } = reasoningFromEffort(row.effort === "na" ? null : row.effort)
       return {
         sourceModelId: row.model.toLowerCase().replaceAll(/[\s.]+/g, "-"),
         rawId: row.id,
@@ -173,7 +175,7 @@ export class FrontierCodeProvider
         measurements: describeMetrics(this.metrics, row),
         metadata: {
           name: row.model,
-          creator: CREATORS[row.model.split(/[\s-]/)[0]] ?? null,
+          creator: lookupName(CREATORS, row.model.split(/[\s-]/)[0]) ?? null,
           releaseDate: null,
         },
         effortConflict: null,

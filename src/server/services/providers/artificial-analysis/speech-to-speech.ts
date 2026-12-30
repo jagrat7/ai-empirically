@@ -91,6 +91,7 @@ function effortWord(word: string) {
 }
 
 /** A word AA writes into a voice model's name when the run thinks before it answers. */
+const NON_THINKING = /\bnon[- ](?:thinking|reasoning)\b/i
 const THINKING = /\b(?:thinking|reasoning)\b/i
 
 function unwrapParentheticals(name: string) {
@@ -117,7 +118,7 @@ export function speechModel(row: Pick<SpeechToSpeechRow, "name" | "slug">) {
     return {
       name: unwrapParentheticals(row.name),
       sourceModelId: row.slug,
-      mode: THINKING.test(row.name) ? "on" : "unknown",
+      mode: NON_THINKING.test(row.name) ? "off" : THINKING.test(row.name) ? "on" : "unknown",
       level: "default",
     } as const
   }

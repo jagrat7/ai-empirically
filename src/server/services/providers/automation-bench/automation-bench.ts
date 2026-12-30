@@ -34,8 +34,8 @@ const DISPLAY_NAME = `AutomationBench ${ORIGINAL}`
 const rowSchema = z.object({
   rank: z.number().int().positive(),
   label: z.string().min(1),
-  score: z.number().finite().min(0).max(100),
-  cost: z.number().finite().nonnegative().nullable(),
+  score: z.number().min(0).max(100),
+  cost: z.number().nonnegative().nullable(),
   costNote: z.string().nullable(),
 })
 export type AutomationBenchRow = z.infer<typeof rowSchema>
@@ -104,11 +104,11 @@ const table = (row: string) => `\\[(${row}(?:,${row})*)\\]`
 /** The 1.0 table: rank, label, strict pass rate, cost. Gone from the module is not an error. */
 function readOriginal(script: string): AutomationBenchPayload | null {
   const found = new RegExp(
-    `=\`(\\d+\\.\\d+\\.\\d+)\`,(?:\\w+=\\d+,)?\\w+=${table(ORIGINAL_ROW)}`,
+    `=\`${ORIGINAL.replaceAll(".", "\\.")}\`,(?:\\w+=\\d+,)?\\w+=${table(ORIGINAL_ROW)}`,
   ).exec(script)
-  if (found?.[1] !== ORIGINAL) return null
+  if (!found) return null
   const rows = Array.from(
-    (found[2] ?? "").matchAll(new RegExp(ORIGINAL_ROW, "g")),
+    (found[1] ?? "").matchAll(new RegExp(ORIGINAL_ROW, "g")),
     ([, rank, label, score, cost]) => ({
       rank: Number(rank),
       label,

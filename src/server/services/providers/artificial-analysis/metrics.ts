@@ -17,21 +17,21 @@ function listedPrices(row: ArtificialAnalysisRow): { input: number; output: numb
   return input === 0 && output === 0 ? null : { input, output }
 }
 
+function describeIndex(row: ArtificialAnalysisRow) {
+  return { label: `AA Intelligence Index${row.index_version ? ` v${row.index_version}` : ""}` }
+}
+
 export const artificialAnalysisMetrics: MetricReaders<ArtificialAnalysisRow> = {
   score: {
-    read: (row) => validMetric(row.intelligence_index),
+    read: (row) => row.intelligence_index ?? null,
     presentation: { label: "Intelligence Index", unit: "points", format: "number" },
     note: "AA Intelligence Index; native index points",
-    describe: (row) => ({
-      label: `AA Intelligence Index${row.index_version ? ` v${row.index_version}` : ""}`,
-    }),
+    describe: describeIndex,
   },
   costPerTask: {
-    read: (row) => validMetric(row.cost_per_task),
+    read: (row) => row.cost_per_task ?? null,
     note: "AA Intelligence Index mean cost per task; same configuration",
-    describe: (row) => ({
-      label: `AA Intelligence Index${row.index_version ? ` v${row.index_version}` : ""}`,
-    }),
+    describe: describeIndex,
   },
   costPerMTokens: {
     scope: "model",
@@ -60,8 +60,4 @@ export const artificialAnalysisMetrics: MetricReaders<ArtificialAnalysisRow> = {
         : null,
     note: "AA Performance v3 mean output speed",
   },
-}
-
-function validMetric(value: number | null | undefined) {
-  return value != null && Number.isFinite(value) && value >= 0 ? value : null
 }

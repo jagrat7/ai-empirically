@@ -1,4 +1,4 @@
-import { baseline, compareResults } from "./benchmark-activity"
+import { baseline, compareResults, hasResult } from "./benchmark-activity"
 import {
   METRIC_KEYS,
   type BenchmarkActivity,
@@ -8,7 +8,6 @@ import {
 } from "./provider.types"
 import { readMetrics } from "./utils"
 
-/** Common metric validation: a new adapter only declares readers and its source-specific parser. */
 export abstract class MetricProvider<TRow> {
   abstract readonly displayName: string
   abstract readonly metrics: MetricReaders<TRow>
@@ -25,7 +24,7 @@ export abstract class MetricProvider<TRow> {
       activity?: BenchmarkActivity
     } | null,
   ) {
-    if (!this.metrics.score && !this.metrics.conversationalDynamics) return undefined
+    if (!hasResult(this.metrics)) return undefined
     if (
       !previous ||
       (payload.editions &&

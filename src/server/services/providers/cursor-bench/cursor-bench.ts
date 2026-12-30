@@ -25,9 +25,12 @@ function cellText(html: string) {
     .replaceAll("&nbsp;", " ")
     .replaceAll("&mdash;", "—")
     .replaceAll("&ndash;", "–")
-    .replace(/&#(x[\da-f]+|\d+);/gi, (_, code: string) =>
-      String.fromCodePoint(Number.parseInt(code.replace(/^x/i, ""), /^x/i.test(code) ? 16 : 10)),
-    )
+    .replace(/&#(x[\da-f]+|\d+);/gi, (_, code: string) => {
+      const point = Number.parseInt(code.replace(/^x/i, ""), /^x/i.test(code) ? 16 : 10)
+      return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)
+        ? String.fromCodePoint(point)
+        : "�"
+    })
     .trim()
 }
 function numberCell(text: string, pattern: RegExp) {

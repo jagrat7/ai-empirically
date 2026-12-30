@@ -1,6 +1,7 @@
 import { z } from "zod"
+import { balancedJson, flightText } from "../flight"
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, parseRows } from "../utils"
+import { describeMetrics, fetchOk, lookupName, parseRows } from "../utils"
 import type {
   MetricReaders,
   MetricRow,
@@ -65,8 +66,6 @@ export const DESIGN_ARENA_TTS: DesignArenaBoard = {
 function boardPage({ section, board }: DesignArenaBoard) {
   return `https://intelligence.ai/leaderboard/${section}/${board}`
 }
-/** How the page streams its React flight data, one call per script element. */
-const FLIGHT_PUSH = "self.__next_f.push("
 const TRAILING_PARENTHETICAL = /^(.+?)\s*\(([^()]+)\)$/
 const NAMED_SETTINGS = /^(?:[a-z]+:\s*[^,]+,?\s*)+$/i
 /** Words in brackets that name a distinct release or tier, kept in the model's name. */
@@ -131,40 +130,6 @@ const rowSchema = boardRowSchema.extend({
 export type DesignArenaRow = z.infer<typeof rowSchema>
 export type DesignArenaPayload = SourcePayload<DesignArenaRow>
 
-/** The flight data as text, each script element read on its own so a bad one can't spill over. */
-function flightText(html: string) {
-  return html
-    .split("</script>")
-    .map((script) => {
-      const call = script.lastIndexOf(FLIGHT_PUSH)
-      const body = call < 0 ? "" : script.slice(call + FLIGHT_PUSH.length).trimEnd()
-      if (!body.endsWith(")")) return ""
-      try {
-        const chunk: unknown = JSON.parse(body.slice(0, -1))
-        return Array.isArray(chunk) && typeof chunk[1] === "string" ? chunk[1] : ""
-      } catch {
-        return ""
-      }
-    })
-    .join("")
-}
-
-/** The JSON object that opens at `start`, read by matching its braces. */
-function objectAt(text: string, start: number): unknown {
-  let depth = 0
-  let inString = false
-  for (let index = start; index < text.length; index++) {
-    const char = text[index]
-    if (inString) {
-      if (char === "\\") index++
-      else if (char === '"') inString = false
-    } else if (char === '"') inString = true
-    else if (char === "{") depth++
-    else if (char === "}" && --depth === 0) return JSON.parse(text.slice(start, index + 1))
-  }
-  throw new Error("DesignArena page data is cut off")
-}
-
 /**
  * Read a board and its model registry from the React flight data the leaderboard page
  * server-renders, without running the site's JavaScript.
@@ -181,14 +146,20 @@ export function parseDesignArenaPage(
       data: z.array(z.unknown()).min(1),
       metadata: z.object({ lastUpdateTime: z.string().nullish() }).nullish(),
     })
-    .parse(objectAt(text, boardAt))
+    .parse(balancedJson(text, boardAt, "DesignArena page data is cut off"))
   const registryAt = text.indexOf('"registry":{"models":')
   if (registryAt < 0) throw new Error("DesignArena model registry missing")
   const registry = new Map(
     Object.entries(
       z
         .record(z.string(), z.unknown())
-        .parse(objectAt(text, text.indexOf("{", registryAt + '"registry":{"models":'.length - 1))),
+        .parse(
+          balancedJson(
+            text,
+            text.indexOf("{", registryAt + '"registry":{"models":'.length - 1),
+            "DesignArena page data is cut off",
+          ),
+        ),
     ).flatMap(([id, entry]) => {
       const parsed = registryEntrySchema.safeParse(entry)
       return parsed.success ? [[id, parsed.data] as const] : []
@@ -235,7 +206,7 @@ export function designArenaModel(displayName: string) {
 
 function creator(provider: string | null) {
   if (!provider || HOSTS.has(provider)) return null
-  return CREATORS[provider] ?? provider
+  return lookupName(CREATORS, provider) ?? provider
 }
 
 export class DesignArenaProvider

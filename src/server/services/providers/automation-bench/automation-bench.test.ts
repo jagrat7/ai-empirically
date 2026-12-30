@@ -83,7 +83,9 @@ describe("AutomationBench leaderboard module", () => {
     "scores 1.5 runs on pass^5 and keeps the 1.0.6 pass rate as the archive",
     (published, archived) => {
       const provider = new AutomationBenchProvider()
-      const payload = provider.readModule(`${current(published)};${original(archived)}`)
+      const payload = provider.readModule(
+        `${original(published).replace("1.0.6", "9.9.9")};${current(published)};${original(archived)}`,
+      )
       const rows = provider.toMetricRows(payload)
 
       expect(payload.dropped).toEqual([])
@@ -207,7 +209,9 @@ describe("AutomationBench leaderboard module", () => {
     "keeps the stored 1.0.6 archive once Zapier stops publishing its table, and needs one at first",
     (published, archived) => {
       const provider = new AutomationBenchProvider()
-      const first = provider.readModule(`${current(published)};${original(archived)}`)
+      const first = provider.readModule(
+        `${original(published).replace("1.0.6", "9.9.9")};${current(published)};${original(archived)}`,
+      )
       const later = provider.readModule(current(published), first)
 
       expect(later.editions?.archives).toEqual(first.editions?.archives)

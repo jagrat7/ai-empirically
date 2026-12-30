@@ -123,3 +123,10 @@ it("reads a Thinking run as reasoning, and leaves a run that states neither mode
   expect(run("gemini-2-5-flash-native-audio-dialog-thinking")?.mode).toBe("on")
   expect(run("gemini-2-5-flash-native-audio-dialog")?.mode).toBe("unknown")
 })
+
+it.prop([fc.constantFrom("Non-Reasoning", "Non-thinking", "non reasoning"), slugBase])(
+  "reads an explicitly non-reasoning voice model as off",
+  (marker, slug) => {
+    expect(speechModel({ name: `GPT ${marker}`, slug }).mode).toBe("off")
+  },
+)

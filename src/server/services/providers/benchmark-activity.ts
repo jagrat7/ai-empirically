@@ -1,11 +1,11 @@
-import type { BenchmarkActivity, MetricRow, MetricValues } from "./provider.types"
+import type { BenchmarkActivity, MetricRow } from "./provider.types"
 
 export function baseline(trackingSince: string): BenchmarkActivity {
   return { trackingSince, resultsChangedAt: null, modelsAddedAt: null, addedModels: [] }
 }
 
 /** Pricing-only rows and votes aren't evaluations. Full Duplex publishes its own score axis. */
-export function hasResult(metrics: MetricValues) {
+export function hasResult(metrics: { score?: unknown; conversationalDynamics?: unknown }) {
   return metrics.score != null || metrics.conversationalDynamics != null
 }
 

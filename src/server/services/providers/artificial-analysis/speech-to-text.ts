@@ -1,14 +1,13 @@
 import { z } from "zod"
+import { balancedJson, flightText } from "../flight"
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, parseRows } from "../utils"
-import { parseNameEffort } from "./effort"
+import { describeMetrics, fetchOk, lookupName, parseRows } from "../utils"
+import { levelFromToken, parseNameEffort } from "./effort"
 import type { MetricReaders, MetricRow, MetricSource, SourcePayload } from "../provider.types"
 import { sourceCacheKey } from "#/packages/contracts"
 
 /** The batch board; `/speech-to-text` redirects here. Streaming models have their own page. */
 const PAGE = "https://artificialanalysis.ai/speech-to-text/non-streaming"
-/** How the page streams its React flight data, one call per script element. */
-const FLIGHT_PUSH = "self.__next_f.push("
 /** The page's host-model lists: the default selection, and the full list that refers back to it. */
 const HOST_MODEL_LISTS = ["defaultSelected", "hostModels"]
 /**
@@ -45,41 +44,6 @@ const hostModelSchema = z
 export type SpeechToTextRow = z.output<typeof hostModelSchema>
 export type SpeechToTextPayload = SourcePayload<SpeechToTextRow>
 
-/** The flight data as text, each script element read on its own so a bad one can't spill over. */
-function flightText(html: string) {
-  return html
-    .split("</script>")
-    .map((script) => {
-      const call = script.lastIndexOf(FLIGHT_PUSH)
-      const body = call < 0 ? "" : script.slice(call + FLIGHT_PUSH.length).trimEnd()
-      if (!body.endsWith(")")) return ""
-      try {
-        const chunk: unknown = JSON.parse(body.slice(0, -1))
-        return Array.isArray(chunk) && typeof chunk[1] === "string" ? chunk[1] : ""
-      } catch {
-        return ""
-      }
-    })
-    .join("")
-}
-
-/** The JSON array or object that opens at `start`, read by matching its brackets. */
-function valueAt(text: string, start: number): unknown {
-  let depth = 0
-  let inString = false
-  for (let index = start; index < text.length; index++) {
-    const char = text[index]
-    if (inString) {
-      if (char === "\\") index++
-      else if (char === '"') inString = false
-    } else if (char === '"') inString = true
-    else if (char === "{" || char === "[") depth++
-    else if ((char === "}" || char === "]") && --depth === 0)
-      return JSON.parse(text.slice(start, index + 1))
-  }
-  throw new Error("Artificial Analysis page data is cut off")
-}
-
 /**
  * Read every host model the speech-to-text page server-renders into its React flight data,
  * without running the site's JavaScript. The full list refers back to the default selection
@@ -87,26 +51,27 @@ function valueAt(text: string, start: number): unknown {
  */
 export function parseSpeechToTextPage(html: string): SpeechToTextPayload {
   const text = flightText(html)
-  const byId = new Map<string, unknown>()
-  const unnamed: Array<unknown> = []
+  const rawRows: Array<unknown> = []
   for (const list of HOST_MODEL_LISTS) {
     const at = text.indexOf(`"${list}":[`)
     if (at < 0) throw new Error(`Artificial Analysis speech-to-text ${list} missing`)
-    const rows = z.array(z.unknown()).parse(valueAt(text, at + list.length + 3))
-    for (const row of rows) {
-      // A "$…" string refers back to a row the default selection already holds.
-      if (typeof row === "string" && row.startsWith("$")) continue
-      const id = row != null && typeof row === "object" ? Reflect.get(row, "id") : null
-      if (typeof id !== "string") unnamed.push(row)
-      else if (!byId.has(id)) byId.set(id, row)
-    }
+    const value = balancedJson(
+      text,
+      at + list.length + 3,
+      "Artificial Analysis page data is cut off",
+    )
+    const rows = z.array(z.unknown()).parse(value)
+    // A "$…" reference points back to a row the default selection already holds.
+    rawRows.push(...rows.filter((row) => typeof row !== "string" || !row.startsWith("$")))
   }
-  return parseRows(
-    "Artificial Analysis Speech to Text",
-    [...byId.values(), ...unnamed],
-    hostModelSchema,
-    "id",
-  )
+  const payload = parseRows("Artificial Analysis Speech to Text", rawRows, hostModelSchema, "id")
+  const seen = new Set<string>()
+  payload.rows = payload.rows.filter(({ id }) => {
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
+  return payload
 }
 
 /**
@@ -118,11 +83,17 @@ export function speechToTextModel(model: string, creator: string) {
   const named = model.toLowerCase().endsWith(suffix.toLowerCase())
     ? model.slice(0, -suffix.length)
     : model
-  const canonical = ALIASES[named] ?? named
+  const canonical = lookupName(ALIASES, named) ?? named
   const led = LAB_LED_NAMES.has(creator) ? `${creator} ${canonical}` : canonical
   const { level } = parseNameEffort(led)
   if (level == null) return { name: led, level: null }
-  return { name: led.replace(/\s*\([^()]*\)\s*$/, ""), level }
+  const name = led.replace(/\s*\(([^()]*)\)/g, (group, contents: string) => {
+    const tokens = contents.split(",").map((token) => token.trim())
+    const remaining = tokens.filter((token) => levelFromToken(token) == null)
+    if (remaining.length === tokens.length) return group
+    return remaining.length ? ` (${remaining.join(", ")})` : ""
+  })
+  return { name, level }
 }
 
 /** A host that isn't the model's own lab, as in "Whisper Large v3" on fal.ai. */

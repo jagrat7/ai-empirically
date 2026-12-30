@@ -1,5 +1,6 @@
 import { fc, it } from "@fast-check/vitest"
 import { expect } from "vitest"
+import { flightPage } from "../flight-test-helpers"
 
 import {
   ArtificialAnalysisSpeechToTextProvider,
@@ -20,23 +21,6 @@ const hostModel = fc.record({
     creator: fc.record({ name: text }),
   }),
 })
-
-/** The page's flight data, cut into script chunks wherever the stream happens to break. */
-function page(flight: string, cuts: Array<number>) {
-  const points = [...new Set(cuts.map((cut) => cut % (flight.length + 1)))].toSorted(
-    (left, right) => left - right,
-  )
-  const chunks = [0, ...points].map((start, index) =>
-    flight.slice(start, points[index] ?? flight.length),
-  )
-  return chunks
-    .map(
-      (chunk) =>
-        // Next.js escapes `<` so a chunk can never close its own script element.
-        `<script>self.__next_f.push(${JSON.stringify([1, chunk]).replaceAll("<", "\\u003c")})</script>`,
-    )
-    .join("")
-}
 
 it.prop(
   [
@@ -76,7 +60,7 @@ it.prop(
       .filter(([list]) => list !== missing)
       .map(([list, value], index) => `${index}a:${JSON.stringify({ [list]: value })}\n`)
       .join("")
-    const html = `<script>self.__next_f.push(oops</script>${page(flight, cuts)}`
+    const html = `<script>self.__next_f.push(oops</script>${flightPage(flight, cuts)}`
 
     if (missing) {
       expect(() => parseSpeechToTextPage(html)).toThrow(`${missing} missing`)
@@ -178,5 +162,41 @@ it.prop([fc.array(row, { minLength: 1, maxLength: 8 })])(
       }
     })
     expect(new Set(thirdParty).size).toBe(thirdParty.length)
+  },
+)
+
+it.prop([fc.string({ minLength: 1 }), fc.integer({ min: 2, max: 5 })])(
+  "keeps valid fallback rows and reports every invalid occurrence",
+  (validId, count) => {
+    const lists = {
+      defaultSelected: [{ id: validId }],
+      hostModels: [
+        ...Array.from({ length: count }, () => ({ id: "" })),
+        {
+          id: validId,
+          displayName: "Model",
+          host: { name: "Lab" },
+          model: { name: "constructor", creator: { name: "Lab" } },
+        },
+      ],
+    }
+    const payload = parseSpeechToTextPage(flightPage(JSON.stringify(lists), []))
+    expect(payload.dropped.map(({ id }) => id)).toEqual([
+      validId,
+      ...Array.from({ length: count }, () => ""),
+    ])
+    expect(
+      new ArtificialAnalysisSpeechToTextProvider().toMetricRows(payload)[0].sourceModelId,
+    ).toBe("constructor")
+  },
+)
+
+it.prop([fc.constantFrom(...LEVELS), fc.constantFrom("Beta", "Preview", "Chirp")])(
+  "leaves unrelated qualifiers beside a removed effort",
+  ([effort, level], tag) => {
+    expect(speechToTextModel(`Gemini (${effort}, ${tag}) (Preview)`, "Google")).toEqual({
+      name: `Gemini (${tag}) (Preview)`,
+      level,
+    })
   },
 )

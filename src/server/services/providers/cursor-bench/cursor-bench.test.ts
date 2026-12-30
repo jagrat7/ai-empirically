@@ -160,3 +160,12 @@ describe("CursorBench page", () => {
     },
   )
 })
+
+it.prop([fc.integer({ min: 0x110000, max: 0x7fffffff }), fc.boolean()])(
+  "keeps a row with an out-of-range HTML character reference",
+  (point, hex) => {
+    const entity = hex ? "x" + point.toString(16) : String(point)
+    const html = page(row([`Example &#${entity};`, "50%", "$1", "100", "5"]))
+    expect(parseCursorBenchPage(html).rows[0].name).toBe("Example �")
+  },
+)

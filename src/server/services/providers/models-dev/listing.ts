@@ -1,16 +1,15 @@
 import { z } from "zod"
 
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, parseRows } from "../utils"
+import { parseRows } from "../utils"
 import type { MetricReaders, MetricRow, MetricSource } from "../provider.types"
 import type { ModelsDevListing, ModelsDevListingPayload } from "./models-dev.types"
 import { sourceCacheKey } from "#/packages/contracts"
 
-const BASE_URL = "https://models.dev"
+import { BASE_URL, fetchCatalog, modelId } from "./models-dev"
 const CACHE_KEY = sourceCacheKey("models-dev-listing:v1")
-const REQUEST_TIMEOUT_MS = 30_000
 
-const priceSchema = z.number().nonnegative().finite()
+const priceSchema = z.number().nonnegative()
 const costSchema = z.object({
   cost: z.object({ input: priceSchema, output: priceSchema }),
 })
@@ -23,7 +22,7 @@ type LabPrices = (id: string) => unknown
 function listingSchema(labPrices: LabPrices): z.ZodType<ModelsDevListing> {
   return z
     .object({
-      id: z.string().regex(/^[^/]+\/.+$/, "expected creator/model"),
+      id: modelId,
       limit: z.object({ context: z.number().int().nonnegative().nullish() }).nullish(),
     })
     .transform((model) => {
@@ -107,7 +106,6 @@ export class ModelsDevListingProvider
   readonly summary =
     "An open catalog of model specs: context windows and each lab's own token prices."
   readonly cacheKey = CACHE_KEY
-  /** Refetched once its cached copy is a day old. */
   readonly refreshWindowMs = 24 * 60 * 60 * 1000
   readonly metrics = modelsDevListingMetrics
 
@@ -119,7 +117,6 @@ export class ModelsDevListingProvider
       mode: "unknown",
       level: "unknown",
       metrics: this.readMetrics(row),
-      measurements: describeMetrics(this.metrics, row),
       // The catalog already names and dates these models.
       metadata: null,
       effortConflict: null,
@@ -127,11 +124,7 @@ export class ModelsDevListingProvider
   }
 
   async fetchPayload(): Promise<ModelsDevListingPayload> {
-    const [modelsResponse, hostsResponse] = await Promise.all(
-      ["/models.json", "/api.json"].map((path) =>
-        fetchOk(`models.dev ${path}`, `${BASE_URL}${path}`, { timeoutMs: REQUEST_TIMEOUT_MS }),
-      ),
-    )
+    const [modelsResponse, hostsResponse] = await fetchCatalog()
     return parseModelsDevListing(await modelsResponse.json(), await hostsResponse.json())
   }
 }

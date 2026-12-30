@@ -1,7 +1,15 @@
 import { refreshServed, selectEdition } from "../editions"
 import { z } from "zod"
+import { flightText } from "../flight"
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, isKnownLevel, normalizeLevel, parseRows } from "../utils"
+import {
+  describeMetrics,
+  fetchOk,
+  isKnownLevel,
+  lookupName,
+  normalizeLevel,
+  parseRows,
+} from "../utils"
 import type {
   MetricReaders,
   MetricRow,
@@ -14,8 +22,6 @@ import { sourceCacheKey } from "#/packages/contracts"
 const VERSION = "1.2"
 const PAGE = "https://www.reactbench.com/"
 const HARNESS = `ReactBench ${VERSION} · pass@1 over 5 trials per task`
-/** How the page streams its React flight data, one call per script element. */
-const FLIGHT_PUSH = "self.__next_f.push("
 /** Cursor-served runs carry a `cursor-` prefix the catalog doesn't use. */
 const CURSOR_PREFIX = "cursor-"
 /** Labs by the id's org prefix, or by its first word when it has none. */
@@ -78,32 +84,8 @@ function findVersion(node: unknown, wanted: string): unknown {
   return undefined
 }
 
-/**
- * Read the leaderboard the page server-renders into its React flight data, without running the
- * site's JavaScript. Versions are keyed, so a new revision cannot replace the pinned one.
- */
-function flightData(html: string) {
-  // Each chunk is read from within its own script element, so a malformed one cannot reach
-  // into the next. An unreadable chunk elsewhere must not hide an intact leaderboard; one
-  // inside it leaves a line that fails to parse, so the leaderboard is never read partially.
-  const flight = html
-    .split("</script>")
-    .map((script) => {
-      const call = script.lastIndexOf(FLIGHT_PUSH)
-      const body = call < 0 ? "" : script.slice(call + FLIGHT_PUSH.length).trimEnd()
-      if (!body.endsWith(")")) return ""
-      try {
-        const chunk: unknown = JSON.parse(body.slice(0, -1))
-        return Array.isArray(chunk) && typeof chunk[1] === "string" ? chunk[1] : ""
-      } catch {
-        return ""
-      }
-    })
-    .join("")
-  return flight
-}
 export function parseReactBenchPage(html: string): ReactBenchPayload {
-  return parseVersion(flightData(html), VERSION)
+  return parseVersion(flightText(html), VERSION)
 }
 function parseVersion(flight: string, wanted: string): ReactBenchPayload {
   let found: unknown
@@ -122,7 +104,7 @@ function parseVersion(flight: string, wanted: string): ReactBenchPayload {
   // Rows without an id are left for parseRows to drop; only a repeated real id is a conflict.
   const ids = leaderboard
     .map((row) => (row != null && typeof row === "object" ? Reflect.get(row, "id") : null))
-    .filter((id) => typeof id === "string")
+    .filter((id) => typeof id === "string" && id.length > 0)
   if (new Set(ids).size !== ids.length) throw new Error("ReactBench duplicate run identity")
   return parseRows(
     "ReactBench",
@@ -147,8 +129,12 @@ function reasoning(effort: string): { mode: ReasoningMode; level: string } {
 function model(row: ReactBenchRow) {
   const viaCursor = row.model.startsWith(CURSOR_PREFIX) && !row.model.includes("/")
   const id = viaCursor ? row.model.slice(CURSOR_PREFIX.length) : row.model
-  const org = id.includes("/") ? id.split("/")[0] : id.split(/[-.]/)[0]
-  return { id, viaCursor, creator: CREATORS[org] ?? null }
+  const org = id.includes("/")
+    ? id.split("/")[0]
+    : Object.keys(CREATORS).find(
+        (key) => id === key || id.startsWith(`${key}-`) || id.startsWith(`${key}.`),
+      )
+  return { id, viaCursor, creator: org == null ? null : (lookupName(CREATORS, org) ?? null) }
 }
 
 export class ReactBenchProvider
@@ -202,7 +188,7 @@ export class ReactBenchProvider
           : row.avgCost == null
             ? "Task cost not reported"
             : null,
-        row.avgOutTokens != null
+        !row.hasEstimatedUsage && row.avgOutTokens != null
           ? `Mean output tokens/rollout: ${Math.round(row.avgOutTokens).toLocaleString("en-US")}`
           : null,
         row.effort.trim() ? null : "Reasoning effort not reported",
@@ -233,7 +219,7 @@ export class ReactBenchProvider
   }
   readonly tracksEditions = true
   async fetchPayload(previous?: ReactBenchPayload): Promise<ReactBenchPayload> {
-    const flight = flightData(
+    const flight = flightText(
       await (await fetchOk(this.displayName, PAGE, { timeoutMs: 20_000 })).text(),
     )
     const versions = [...flight.matchAll(/"v(\d+\.\d+)":\{/g)].map((match) => match[1])

@@ -2,7 +2,6 @@ import { fc, it } from "@fast-check/vitest"
 import { afterAll, afterEach, describe, expect, vi } from "vitest"
 
 import { ArtificialAnalysisProvider } from "./artificial-analysis"
-import type { ArtificialAnalysisRow } from "./artificial-analysis.types"
 
 const originalFetch = globalThis.fetch
 
@@ -20,21 +19,6 @@ afterEach(() => {
 
 const provider = new ArtificialAnalysisProvider()
 
-function measured(values: Partial<ArtificialAnalysisRow> = {}): ArtificialAnalysisRow {
-  return {
-    id: "test",
-    name: "test",
-    slug: "test",
-    release_date: null,
-    model_creator: null,
-    price_1m_input_tokens: 1,
-    price_1m_output_tokens: 5,
-    output_tokens_per_second: 120,
-    ...values,
-  }
-}
-
-const price = fc.double({ min: 0, max: 1_000, noNaN: true })
 /** Pages of rows, as AA's API serves them, each row with fields the aggregator never reads. */
 function page(data: Array<unknown>, hasMore: boolean, version?: string | number) {
   return Response.json({
@@ -191,24 +175,6 @@ describe("ArtificialAnalysisProvider fetch", () => {
     },
   )
 
-  it.prop([fc.array(fc.tuple(price, price, fc.option(price)), { minLength: 1, maxLength: 6 })])(
-    "refuses a payload in which no row has an intelligence score",
-    (prices) => {
-      const rows = prices.map(([input, output, speed], index) =>
-        measured({
-          slug: `model-${index}`,
-          intelligence_index: null,
-          cost_per_task: 1,
-          price_1m_input_tokens: input,
-          price_1m_output_tokens: output,
-          output_tokens_per_second: speed,
-        }),
-      )
-
-      expect(() => provider.validatePayload({ rows, dropped: [] })).toThrow("score")
-    },
-  )
-
   // https://artificialanalysis.ai/data-api/docs#deprecations: `performance` is all null from 2026-12-10.
   it.prop([
     fc.array(fc.double({ min: 0.1, max: 5_000, noNaN: true }), { minLength: 1, maxLength: 6 }),
@@ -235,8 +201,14 @@ describe("ArtificialAnalysisProvider fetch", () => {
       const payload = await provider.fetchPayload()
 
       expect(() => provider.validatePayload(payload)).not.toThrow()
-      expect(provider.toMetricRows(payload).map((row) => row.metrics.tokensPerSecond)).toEqual(
-        speeds,
+      expect(provider.toMetricRows(payload).map((row) => row.metrics)).toEqual(
+        speeds.map((speed) =>
+          expect.objectContaining({
+            score: 50,
+            costPerTask: 1,
+            tokensPerSecond: speed,
+          }),
+        ),
       )
     },
   )

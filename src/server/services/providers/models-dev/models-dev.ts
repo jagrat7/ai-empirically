@@ -5,15 +5,17 @@ import type { SourceDefinition } from "../provider.types"
 import type { ModelsDevHost, ModelsDevModel, ModelsDevPayload } from "./models-dev.types"
 import { sourceCacheKey } from "#/packages/contracts"
 
-const BASE_URL = "https://models.dev"
+export const BASE_URL = "https://models.dev"
 const CACHE_KEY = sourceCacheKey("models-dev:v1")
 const REQUEST_TIMEOUT_MS = 30_000
 /** A lab slug models.dev can't know, so its logo is the generic mark it serves for any miss. */
 const GENERIC_LOGO_SLUG = "llm-graphs-no-such-lab"
 
+export const modelId = z.string().regex(/^[^/]+\/.+$/, "expected creator/model")
+
 const modelSchema: z.ZodType<ModelsDevModel> = z
   .object({
-    id: z.string().regex(/^[^/]+\/.+$/, "expected creator/model"),
+    id: modelId,
     name: z.string().min(1),
     release_date: z.string().nullish(),
     family: z.string().nullish(),
@@ -31,6 +33,10 @@ function fetchPath(path: string) {
   return fetchOk(`models.dev ${path}`, `${BASE_URL}${path}`, { timeoutMs: REQUEST_TIMEOUT_MS })
 }
 
+export function fetchCatalog() {
+  return Promise.all([fetchPath("/models.json"), fetchPath("/api.json")])
+}
+
 async function fetchLogo(slug: string) {
   return (await fetchPath(`/logos/labs/${encodeURIComponent(slug)}.svg`)).text()
 }
@@ -42,14 +48,10 @@ async function fetchLogo(slug: string) {
 export class ModelsDevProvider implements SourceDefinition<ModelsDevPayload> {
   readonly name = "modelsDev"
   readonly cacheKey = CACHE_KEY
-  /** Refetched once its cached copy is a day old. */
   readonly refreshWindowMs = 24 * 60 * 60 * 1000
 
   async fetchPayload(): Promise<ModelsDevPayload> {
-    const [modelsResponse, providersResponse] = await Promise.all([
-      fetchPath("/models.json"),
-      fetchPath("/api.json"),
-    ])
+    const [modelsResponse, providersResponse] = await fetchCatalog()
     const catalog = z.record(z.string(), z.unknown()).parse(await modelsResponse.json())
     const hosts = z.record(z.string(), z.unknown()).parse(await providersResponse.json())
     const models = parseRows("models.dev", Object.values(catalog), modelSchema, "id")
@@ -57,7 +59,7 @@ export class ModelsDevProvider implements SourceDefinition<ModelsDevPayload> {
 
     for (const host of Object.values(hosts)) {
       const parsed = providerSchema.safeParse(host)
-      if (parsed.success) providers.push({ id: parsed.data.id, name: parsed.data.name })
+      if (parsed.success) providers.push(parsed.data)
     }
 
     if (providers.length === 0) throw new Error("models.dev api.json listed no providers")

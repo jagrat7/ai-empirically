@@ -4,7 +4,6 @@ import { aggregateModels } from "../../model-aggregator/derive"
 import { fixtures } from "../../model-aggregator/fixture-inputs"
 import { catalogInput, metricSourceInput } from "../../model-aggregator/inputs"
 import { ProvidersService } from ".."
-import higgsfieldImageFixture from "../../model-aggregator/fixtures/higgsfield-arena-image.json"
 import {
   HIGGSFIELD_ARENA_IMAGE,
   HIGGSFIELD_ARENA_VIDEO,
@@ -14,6 +13,7 @@ import {
 } from "./higgsfield-arena"
 
 const CREATORS: Record<string, string | null> = {
+  constructor: "constructor",
   anthropic: "Anthropic",
   bytedance: "ByteDance",
   "": null,
@@ -24,8 +24,8 @@ const CREATORS: Record<string, string | null> = {
 const model = fc.record({
   id: fc.stringMatching(/^\d{1,4}$/),
   kind: fc.constantFrom("valid", "valid", "valid", "hidden", "invalid"),
-  name: fc.constantFrom("Seedream 5.5", "Opus 5.5", "GPT-6.2 Astra", "Black Falcon"),
-  provider: fc.constantFrom("anthropic", "bytedance", "", " ", "acme-lab"),
+  name: fc.constantFrom("Seedream 5.5", "Opus 5.5", "GPT-6.2 Astra", "Black Falcon", "constructor"),
+  provider: fc.constantFrom("constructor", "anthropic", "bytedance", "", " ", "acme-lab"),
   rank: fc.option(fc.integer({ min: 1, max: 200 }), { nil: null }),
   released_on: fc.option(fc.constantFrom("2026-11-09", "2025-01-31"), { nil: null }),
   win_rate: fc.integer({ min: 0, max: 10_000 }).map((value) => value / 10_000),
@@ -68,7 +68,8 @@ it.prop({
       const entry = shown[index]
       const provider = entry.provider.trim() || null
       expect(row).toMatchObject({
-        sourceModelId: higgsfieldModelName(entry.name, provider),
+        sourceModelId:
+          provider === "anthropic" && entry.name === "Opus 5.5" ? "Claude Opus 5.5" : entry.name,
         mode: "off",
         level: "default",
         metrics: { score: entry.rating, votes: entry.votes },
@@ -99,7 +100,7 @@ it.prop({
 
 // Regression: 13402df, Higgsfield's nickname split Nano Banana Pro from Gemini 3 Pro Image.
 it("joins Nano Banana Pro with the other arenas under its official name", () => {
-  const nanoBananaPro = higgsfieldImageFixture.payload.rows.find(
+  const nanoBananaPro = fixtures.higgsfieldArenaImage.payload.rows.find(
     (row) => row.name === "Nano Banana Pro",
   )
   const { snapshot } = aggregateModels({

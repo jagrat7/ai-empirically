@@ -7,6 +7,7 @@ import {
 } from "./budgetpixel-arena"
 
 const CREATORS: Record<string, string | null> = {
+  constructor: "constructor",
   Midjourney: "Midjourney",
   Kuaishou: "Kling",
   "": null,
@@ -16,8 +17,14 @@ const CREATORS: Record<string, string | null> = {
 const model = fc.record({
   model_name: fc.stringMatching(/^[a-z0-9.-]{1,12}$/),
   kind: fc.constantFrom("ranked", "ranked", "ranked", "collecting", "invalid"),
-  display_name: fc.constantFrom("Midjourney V8.2", "Ideogram v4.5", "Seedream 5.5", "Black Falcon"),
-  maker: fc.constantFrom("Midjourney", "Kuaishou", "", " "),
+  display_name: fc.constantFrom(
+    "Midjourney V8.2",
+    "Ideogram v4.5",
+    "Seedream 5.5",
+    "Black Falcon",
+    "constructor",
+  ),
+  maker: fc.constantFrom("constructor", "Midjourney", "Kuaishou", "", " "),
   released_at: fc.option(fc.constantFrom("2026-07-24T00:00:00Z", "2025-01-31T00:00:00Z"), {
     nil: null,
   }),
@@ -68,7 +75,7 @@ it.prop({
     rows.forEach((row, index) => {
       const entry = ranked[index]
       expect(row).toMatchObject({
-        sourceModelId: budgetPixelModelName(entry.display_name),
+        sourceModelId: entry.display_name === "Ideogram v4.5" ? "Ideogram 4.5" : entry.display_name,
         mode: "off",
         level: "default",
         metrics: {

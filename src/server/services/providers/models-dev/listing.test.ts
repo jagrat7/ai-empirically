@@ -18,14 +18,23 @@ const catalog = fc.uniqueArray(
   { minLength: 1, maxLength: 6, selector: ({ lab, model }) => `${lab}/${model}` },
 )
 
-const price = fc.oneof(
-  fc.double({ min: 0, max: 100, noNaN: true }),
-  fc.constantFrom(0, -1, Infinity, NaN),
+const price = fc.double({ min: 0, max: 100, noNaN: true })
+const invalid = fc.constantFrom(-1, Infinity, NaN, undefined)
+const example = fc.oneof(
+  fc
+    .record({ input: price, output: price })
+    .filter(({ input, output }) => input + output > 0)
+    .map((cost) => ({ listing: { cost }, expected: { ...cost } })),
+  fc
+    .oneof(
+      fc.constant({}),
+      fc.constant({ cost: { input: 0, output: 0 } }),
+      fc.record({ cost: fc.record({ input: invalid, output: price }) }),
+      fc.record({ cost: fc.record({ input: price, output: invalid }) }),
+    )
+    .map((listing) => ({ listing, expected: null })),
 )
-const listing = fc.oneof(
-  fc.record({ cost: fc.record({ input: price, output: price }, { requiredKeys: [] }) }),
-  fc.constant({}),
-)
+const listing = example.map((item) => item.listing)
 
 function models(entries: Array<{ lab: string; model: string; context?: number }>) {
   return Object.fromEntries(
@@ -45,28 +54,24 @@ function labHosts(entries: Array<{ lab: string; model: string }>, listings: Arra
   return hosts
 }
 
-const valid = (value: number | undefined): value is number =>
-  value != null && Number.isFinite(value) && value >= 0
-
-/** A price both ways, at least one of them charged, or nothing. */
-function labPrice({ cost }: { cost?: { input?: number; output?: number } }) {
-  return cost && valid(cost.input) && valid(cost.output) && (cost.input > 0 || cost.output > 0)
-    ? { input: cost.input, output: cost.output }
-    : null
-}
-
 describe("ModelsDevListingProvider", () => {
-  it.prop([catalog, fc.array(listing, { minLength: 6, maxLength: 6 })])(
+  it.prop([catalog, fc.array(example, { minLength: 6, maxLength: 6 })])(
     "lists each catalog model once, priced only by a valid listing on its own lab's API",
     (entries, listings) => {
-      const payload = parseModelsDevListing(models(entries), labHosts(entries, listings))
+      const payload = parseModelsDevListing(
+        models(entries),
+        labHosts(
+          entries,
+          listings.map((item) => item.listing),
+        ),
+      )
 
       expect(payload.dropped).toEqual([])
       expect(payload.rows).toEqual(
         entries.map(({ lab, model, context }, index) => ({
           id: `${lab}/${model}`,
           contextTokens: context || null,
-          prices: labPrice(listings[index]),
+          prices: listings[index].expected,
         })),
       )
       expect(provider.toMetricRows(payload)).toEqual(

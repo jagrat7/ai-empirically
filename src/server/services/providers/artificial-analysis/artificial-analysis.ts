@@ -48,7 +48,7 @@ const rowSchema: z.ZodType<ArtificialAnalysisRow> = z
     name: row.name || null,
     slug: row.slug,
     release_date: row.release_date ?? null,
-    model_creator: row.model_creator ? { name: row.model_creator.name } : null,
+    model_creator: row.model_creator ?? null,
     output_tokens_per_second: row.performance_v3?.mean_output_tokens_per_second ?? null,
     price_1m_input_tokens: row.pricing?.price_1m_input_tokens ?? null,
     price_1m_output_tokens: row.pricing?.price_1m_output_tokens ?? null,
@@ -75,7 +75,6 @@ export class ArtificialAnalysisProvider
   readonly summary =
     "Independent testing of models and API providers: an intelligence index, token prices and output speed."
   readonly cacheKey = CACHE_KEY
-  /** Refetched once its cached copy is six hours old. */
   readonly refreshWindowMs = 6 * 60 * 60 * 1000
   readonly metrics = artificialAnalysisMetrics
 

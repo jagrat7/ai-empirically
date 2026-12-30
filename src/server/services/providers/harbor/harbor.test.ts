@@ -119,3 +119,23 @@ it.prop([fc.array(fc.uuid(), { maxLength: 3 }), fc.nat()])(
     expect(parsed.rows.map(({ id }) => id)).toEqual([row.id])
   },
 )
+
+it.prop([trials, fc.boolean(), fc.boolean()])(
+  "accepts complete cost coverage only for the reported trial count",
+  (count, matches, partial) => {
+    const covered = matches ? count : count + 1
+    const metrics = new TerminalBenchProvider().readMetrics({
+      ...row,
+      id: "coverage",
+      n_trials: count,
+      metrics: {
+        ...row.metrics,
+        n_trials: count,
+        total_cost_usd: count * 2,
+        display_cost: `$${count * 2} (${partial ? covered - 1 : covered}/${covered})`,
+        display_total_cost_usd: "",
+      },
+    })
+    expect(metrics.costPerTask).toBe(matches && !partial ? 2 : null)
+  },
+)

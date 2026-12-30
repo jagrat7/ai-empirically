@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, NON_REASONING, parseRows, reasoningFromEffort } from "../utils"
+import { fetchOk, NON_REASONING, parseRows, reasoningFromEffort } from "../utils"
 import type { MetricReaders, MetricRow, MetricSource, SourcePayload } from "../provider.types"
 import { sourceCacheKey } from "#/packages/contracts"
 
@@ -120,17 +120,14 @@ export class ARCPrizeProvider
       read: (row) => row.score * 100,
       presentation: { label: "ARC-AGI-2 accuracy", unit: "%", format: "percent" },
       note: "ARC Prize ARC-AGI-2 semi-private evaluation; abstract puzzle reasoning",
-      describe: (row) => this.describe(row),
     },
     costPerTask: {
       // The owner marks the historical Deep Think price as provisional with footnote ².
       read: (row) => (row.modelDisplayName.includes("²") ? null : row.costPerTask),
       note: "ARC-AGI-2 reported $/task, same evaluation and reasoning setting",
-      describe: (row) => this.describe(row),
     },
   }
-  private describe(row: ARCRow) {
-    const run = configuration(row)
+  private describe(row: ARCRow, run: ReturnType<typeof configuration>) {
     return {
       label: this.displayName,
       updatedAt: row.updatedAt,
@@ -150,13 +147,15 @@ export class ARCPrizeProvider
   }
   toMetricRows(payload: ARCPayload): Array<MetricRow> {
     return payload.rows.map((row) => {
-      const { known, setting: _setting, ...run } = configuration(row)
+      const config = configuration(row)
+      const { known, setting: _setting, ...run } = config
+      const description = this.describe(row, config)
       return {
         ...run,
         ...(!known ? { configurationKnown: false as const } : {}),
         rawId: row.modelId,
         metrics: this.readMetrics(row),
-        measurements: describeMetrics(this.metrics, row),
+        measurements: { score: description, costPerTask: description },
         metadata: {
           name: row.modelDisplayName
             .replace(/\s*\(([^)]+)\)/g, (label, parameters: string) =>
