@@ -3,13 +3,10 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { afterAll, beforeEach, expect, it, vi } from "vitest"
 import { z } from "zod"
 
-import { SOURCE_STAMPS_KEY } from "#/packages/contracts"
-
-import { MemoryStore, SourceCache, useSourceCache } from "../services/cache/cache"
+import { SourceCache, useSourceCache } from "../services/cache/cache"
 import { posts } from "../services/db/schema"
 import { useTestDatabase } from "../services/db/test-database"
-import { fixtures } from "../services/model-aggregator/fixture-inputs"
-import { ProvidersService } from "../services/providers"
+import { seededStore, start } from "../services/model-aggregator/fixture-service"
 import { fetch, network, openRouterModel, xStatus } from "../services/x-posts/test-network"
 import { forgetView } from "../services/x-posts/view"
 import { parsePost } from "../services/x-posts/x-posts"
@@ -24,24 +21,12 @@ vi.mock("@tanstack/react-start", async (original) => ({
   createServerFn: () => ({ handler: <Handler>(handler: Handler) => handler }),
 }))
 
-const payloads = [
-  ...Object.values(ProvidersService.metricSources).map((source) => ({
-    key: source.cacheKey,
-    value: fixtures[source.name],
-  })),
-  { key: ProvidersService.catalog.cacheKey, value: fixtures.modelsDev },
-]
-/** The earliest fixture's fetch time, so no copy is stale and only OpenRouter's is fetched. */
-const start = Math.min(...payloads.map(({ value }) => Date.parse(value.fetchedAt)))
 const [FIRST, SECOND] = ["2059000000000000201", "2059000000000000202"]
 
 let db: Awaited<ReturnType<typeof useTestDatabase>>["db"]
 
 beforeEach(async () => {
-  const store = new MemoryStore()
-  for (const { key, value } of payloads) {
-    await store.setWithHashField(key, value, SOURCE_STAMPS_KEY, key, value.fetchedAt)
-  }
+  const store = await seededStore({ now: start })
   useSourceCache(new SourceCache(store, () => start))
   forgetView()
   ;({ db } = await useTestDatabase())

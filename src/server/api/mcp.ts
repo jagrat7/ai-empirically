@@ -22,21 +22,7 @@ import { XPostsService, type SubmittedBy } from "../services/x-posts"
 import { refreshSources, snapshot } from "./models"
 import { currentReleases } from "./x-posts"
 
-const CATEGORIES = [
-  "coding",
-  "agents",
-  "reasoning",
-  "chat",
-  "speed",
-  "image",
-  "video",
-  "text-to-speech",
-  "speech-to-speech",
-  "speech-to-text",
-] as const
-
-/** The kinds of media a model can make, as discovery files its posts. */
-const MEDIA = ["image", "video", "text-to-speech", "speech-to-speech", "speech-to-text"] as const
+import { CATEGORIES, MEDIA_CATEGORIES as MEDIA } from "../services/x-posts/examples"
 
 const reply = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 1) }],
