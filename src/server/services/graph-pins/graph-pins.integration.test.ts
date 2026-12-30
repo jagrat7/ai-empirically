@@ -1,9 +1,14 @@
 import { fc, it } from "@fast-check/vitest"
-import { beforeEach, expect } from "vitest"
+import { beforeEach, expect, vi } from "vitest"
 
-import { GRAPH_PINS_KEY } from "#/packages/contracts"
+import {
+  GRAPH_PINS_KEY,
+  PINS_RESTORE_RETRY_MS,
+  SOURCE_STAMPS_KEY,
+  STAMPS_CHECK_INTERVAL_MS,
+} from "#/packages/contracts"
 
-import { MemoryStore, SourceCache, useSourceCache } from "../cache/cache"
+import { MemoryStore, SourceCache, StoreUnreachableError, useSourceCache } from "../cache/cache"
 import { useDatabase } from "../db/client"
 import { graphPins } from "../db/schema"
 import { useTestDatabase } from "../db/test-database"
@@ -75,6 +80,50 @@ it("leaves a tab whose pins it can't read to the code, and reads the rest", asyn
   await cache.writeSharedHashField(GRAPH_PINS_KEY, "video", "seedance")
 
   expect(await GraphPinsService.read()).toEqual({ image: ["seedream-5-0"] })
+})
+
+it.prop(
+  [
+    fc.constantFrom(GRAPH_PINS_KEY, SOURCE_STAMPS_KEY),
+    fc.option(fc.array(fc.string(), { maxLength: 4 }), { nil: null }),
+  ],
+  { numRuns: 12 },
+)("shares committed pins after either Redis write fails", async (failedKey, models) => {
+  await useTestDatabase()
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] })
+  try {
+    const redis = new MemoryStore()
+    let unavailable = false
+    const setHashField = redis.setHashField.bind(redis)
+    vi.spyOn(redis, "setHashField").mockImplementation(async (key, field, value) => {
+      if (unavailable && key === failedKey) throw new StoreUnreachableError(`write ${key}`)
+      await setHashField(key, field, value)
+    })
+    const writer = new SourceCache(redis)
+    const reader = new SourceCache(redis)
+    useSourceCache(writer)
+    await GraphPinsService.set("image", ["unchanged"])
+    const initial = await GraphPinsService.set("video", ["original"])
+    useSourceCache(reader)
+    expect(await GraphPinsService.read()).toEqual(initial)
+
+    unavailable = true
+    useSourceCache(writer)
+    await expect(GraphPinsService.set("video", models)).rejects.toThrow(StoreUnreachableError)
+
+    unavailable = false
+    useSourceCache(reader)
+    expect(await GraphPinsService.read()).toEqual(initial)
+    await vi.advanceTimersByTimeAsync(PINS_RESTORE_RETRY_MS)
+    await vi.waitFor(async () => {
+      await vi.advanceTimersByTimeAsync(STAMPS_CHECK_INTERVAL_MS)
+      expect(await GraphPinsService.read()).toEqual(
+        models == null ? { image: ["unchanged"] } : { image: ["unchanged"], video: models },
+      )
+    })
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 // Regression: 74eb7a6, pins Redis lost stayed lost though Neon kept them.
