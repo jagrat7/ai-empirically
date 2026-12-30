@@ -1,6 +1,5 @@
-import { CHANGE_RECORDS, SCREENS_AT_ONCE, STARVED_OUTPUTS } from "#/packages/contracts"
+import { SCREENS_AT_ONCE, STARVED_OUTPUTS } from "#/packages/contracts"
 
-import { bumpRevision } from "../db/revisions"
 import { posts } from "../db/schema"
 import type { ExampleCategory } from "./examples"
 import { judge, showsOutputOf, unfit } from "./judge"
@@ -85,12 +84,25 @@ export async function openIntake(
   const connection = await requireCopied()
   const { db } = connection
   const [kept, seen, blockRows] = await Promise.all([
-    db.select({ id: posts.id, model: posts.model, goneAt: posts.goneAt }).from(posts),
+    db
+      .select({
+        id: posts.id,
+        url: posts.url,
+        source: posts.source,
+        model: posts.model,
+        goneAt: posts.goneAt,
+      })
+      .from(posts),
     picked ? [] : selectSeen(db),
     selectBlocks(db),
   ])
   const blocked = blocklist(readBlockRows(blockRows))
-  const known = new Set([...[...seen, ...kept].map(({ id }) => id), ...blocked.posts])
+  // Older Bluesky rows stored only the record key. Their DID link identifies the same post.
+  const known = new Set([
+    ...seen.map(({ id }) => id),
+    ...kept.map(({ source, url, id }) => (source === "bluesky" ? url : id)),
+    ...blocked.posts,
+  ])
   const seenNow: Array<Seen> = []
   const accepted: Array<{ post: Candidate; filing: Filing }> = []
   const pool = limited(SCREENS_AT_ONCE)
@@ -121,7 +133,6 @@ export async function openIntake(
       foundAt: at,
     }
     accepted.push({ post, filing })
-    report.accepted.push(reported({ ...post, ...filing }, post.author))
   }
 
   /** What becomes of a post found for `model`, or null to look at it again another day. */
@@ -163,7 +174,6 @@ export async function openIntake(
       const evidence = { ...from, answers }
       const ruling = judge(evidence)
       if ("drop" in ruling) return { ruling: ruling.drop, evidence }
-      coverageOf(ruling.model).kept++
       accept(post, ruling.model, ruling.category, answers.pOutput)
       return { ruling: "kept", evidence: { ...evidence, filed: ruling.model } }
     } catch (error) {
@@ -202,6 +212,40 @@ export async function openIntake(
      */
     async finish({ model, searched = [] }: { model?: string; searched?: ReadonlyArray<Release> }) {
       await pool.done()
+      const rows = await Promise.all(accepted.map(({ post, filing }) => rowOf(post, filing)))
+      const [inserted] = await connection.atomic([
+        ...recordRun(
+          db,
+          {
+            at,
+            source,
+            model: model ?? null,
+            searches: report.searches,
+            candidates: report.candidates,
+            screened: report.screened,
+            errors: report.errors.length,
+            trending: searched.map(({ model: entry }) => ({
+              ...coverageOf(entry),
+              modelId: entry.id,
+              releaseDate: entry.releaseDate,
+              listedAt: entry.listedAt,
+            })),
+          },
+          rows,
+        ),
+        ...recordSeen(db, seenNow, at),
+      ])
+      const insertedIds = new Set(inserted.map(({ id }) => id))
+      report.accepted = accepted.flatMap(({ post, filing }) =>
+        insertedIds.has(post.id) ? [reported({ ...post, ...filing }, post.author)] : [],
+      )
+      const keptByModel = new Map<string, number>()
+      for (const row of inserted) {
+        keptByModel.set(row.model, (keptByModel.get(row.model) ?? 0) + 1)
+      }
+      for (const release of searched) {
+        coverageOf(release.model).kept = keptByModel.get(release.model.id) ?? 0
+      }
       report.trending = searched.map((release) => coverageOf(release.model))
       report.broken = [
         ...steps.broken(),
@@ -211,32 +255,7 @@ export async function openIntake(
             : [],
         ),
       ]
-      const rows = await Promise.all(accepted.map(({ post, filing }) => rowOf(post, filing)))
-      await connection.atomic([
-        ...recordRun(db, {
-          at,
-          source,
-          model: model ?? null,
-          searches: report.searches,
-          candidates: report.candidates,
-          screened: report.screened,
-          accepted: report.accepted.length,
-          errors: report.errors.length,
-          trending: searched.map(({ model: entry }) => ({
-            ...coverageOf(entry),
-            releaseDate: entry.releaseDate,
-            listedAt: entry.listedAt,
-          })),
-        }),
-        ...recordSeen(db, seenNow, at),
-        ...(rows.length > 0
-          ? [
-              db.insert(posts).values(rows).onConflictDoNothing(),
-              bumpRevision(db, CHANGE_RECORDS.examples),
-            ]
-          : []),
-      ])
-      if (rows.length > 0) await refreshView(connection)
+      if (inserted.length > 0) await refreshView(connection)
       return report
     },
   }

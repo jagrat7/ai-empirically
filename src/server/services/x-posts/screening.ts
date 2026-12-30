@@ -121,6 +121,7 @@ async function shown(preview: Preview) {
   const url = sizeFor(preview)
   const data = url && (await preview.load(url))
   const image = data ? forJev(data) : null
+  if (!image && preview.needed) throw new Error(`Couldn't read ${preview.label}`)
   return image ? [{ ...preview, image, placeholder: crypto.randomUUID() }] : []
 }
 

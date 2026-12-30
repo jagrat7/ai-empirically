@@ -32,7 +32,7 @@ const at = (name: string) => timestampIso(name)
  * category are text, not enums, so an older build skips a value it doesn't know.
  */
 export const posts = pgTable("posts", {
-  /** X's numeric id, a Bluesky post's record key, or `hn:` and an item id. */
+  /** X's numeric id, a Bluesky DID link (formerly its record key), or `hn:` and an item id. */
   id: text().primaryKey(),
   /** "x", "bluesky" or "hn". */
   source: text().notNull(),

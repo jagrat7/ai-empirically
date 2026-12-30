@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events"
 
 /**
- * The network as tests see it: FxTwitter, X's oEmbed, Bluesky's AppView, Algolia's Hacker News search,
+ * The network as tests see it: FxTwitter, Bluesky's AppView, Algolia's Hacker News search,
  * Jev and any site or file, answered from what a test put here. `fetch` covers the APIs and
  * files; `request` stands in for `node:https`, which `fetchPublic` reads sites with.
  */
@@ -47,7 +47,7 @@ export function xMedia(type: "photo" | "video", preview: string, width: number, 
   }
 }
 
-/** An X post with one video, as FxTwitter answers it. */
+/** An X post with one photo or video, as FxTwitter answers it. */
 export function xStatus(
   id: string,
   {

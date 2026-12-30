@@ -6,12 +6,21 @@ import { blocks, discoveryRuns, graphPins, posts, revisions, seenPosts } from ".
 import { hnKey } from "./hn-posts"
 import { scoreOf, type PostContent } from "./post"
 
-/** The post id an app-made link ends with. */
-const idOf = (url: string) => url.split(/\/|\?id=/).at(-1) ?? ""
+function legacyPostLink(url: string) {
+  if (url !== url.trim()) return null
 
-/** The handle or DID in an X or Bluesky post's link. */
-const linkAuthor = (url: string) =>
-  /^https:\/\/(?:x\.com|bsky\.app\/profile)\/([^/]+)/.exec(url)?.[1]?.toLowerCase() ?? ""
+  const x = /^https:\/\/x\.com\/([a-zA-Z0-9_]+)\/status\/(\d+)$/.exec(url)
+  if (x) return { id: x[2], source: "x" as const, authorKey: x[1].toLowerCase() }
+
+  const bluesky =
+    /^https:\/\/bsky\.app\/profile\/([a-zA-Z0-9][a-zA-Z0-9.:_-]*)\/post\/([a-zA-Z0-9_-]+)$/.exec(
+      url,
+    )
+  if (bluesky) return { id: url, source: "bluesky" as const, authorKey: bluesky[1].toLowerCase() }
+
+  const hn = /^https:\/\/news\.ycombinator\.com\/item\?id=(\d+)$/.exec(url)
+  return hn ? { id: hnKey(hn[1]), source: "hn" as const } : null
+}
 
 const keptSchema = z.object({
   url: z.string(),
@@ -22,7 +31,7 @@ const keptSchema = z.object({
   pOutput: z.number(),
   foundAt: z.string(),
   likes: z.number().optional(),
-  source: z.literal("hn").optional(),
+  source: z.enum(["x", "bluesky", "hn"]).optional(),
   author: z.string().optional(),
   points: z.number().optional(),
 })
@@ -97,7 +106,10 @@ function readPins(raw: Record<string, unknown> | null) {
 export function rowsFromRedis(redis: RedisExamples) {
   const record = recordSchema.parse(redis.record)
   const examples = redis.examples == null ? null : examplesSchema.parse(redis.examples)
-  const contents = new Map(examples?.payload.posts.map((post) => [post.id, post]) ?? [])
+  const contents = new Map(
+    examples?.payload.posts.map((post) => [post.source === "bluesky" ? post.url : post.id, post]) ??
+      [],
+  )
   const reasons = new Map(examples?.payload.dropped.map((drop) => [drop.url, drop.reason]) ?? [])
 
   const unreadable: Array<string> = []
@@ -110,22 +122,32 @@ export function rowsFromRedis(redis: RedisExamples) {
       return []
     }
     const post = parsed.data
-    const hn = post.source === "hn"
-    const id = hn ? hnKey(idOf(post.url)) : idOf(post.url)
+    const link = legacyPostLink(post.url)
+    if (!link || (post.source != null && post.source !== link.source)) {
+      unreadable.push(post.url.slice(0, 200))
+      return []
+    }
+    const { id, source } = link
+    const hn = source === "hn"
     if (ids.has(id)) {
       duplicates++
       return []
     }
     ids.add(id)
+    const saved = contents.get(id)
+    const savedLink = typeof saved?.url === "string" ? legacyPostLink(saved.url) : null
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's copy, as the app saved it
-    const content = (contents.get(id) ?? null) as PostContent | null
-    const source = hn ? "hn" : post.url.startsWith("https://bsky.app/") ? "bluesky" : "x"
+    const content = (
+      saved?.source === source && savedLink?.source === source && savedLink.id === id
+        ? { ...saved, id }
+        : null
+    ) as PostContent | null
     return [
       {
         id,
         source,
         url: post.url,
-        authorKey: hn ? hnKey((post.author ?? "").toLowerCase()) : linkAuthor(post.url),
+        authorKey: hn ? hnKey((post.author ?? "").toLowerCase()) : link.authorKey,
         authorHandle: content?.source === "bluesky" ? content.author.handle.toLowerCase() : null,
         model: post.model,
         modelName: post.modelName,

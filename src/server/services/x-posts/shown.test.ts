@@ -11,7 +11,12 @@ const CATEGORIES: Array<ExampleCategory> = ["video", "image"]
 const PROLIFIC = ["maker", "did:plc:artist", "hn:alstonite"]
 const OCCASIONAL = Array.from({ length: 12 }, (_, index) => `author${index}`)
 const AUTHORS = [...PROLIFIC, ...OCCASIONAL]
-const HANDLES = ["Artist.bsky.social", "Mirror.xmirror.bot", "news.extwitter.link"]
+const HANDLES = [
+  "Artist.bsky.social",
+  "Mirror.xmirror.bot",
+  "news.extwitter.link",
+  "Mirror-mir-rt.selfhosted.social",
+]
 
 const groupOf = (post: KeptPost) => `${post.category}:${post.model}`
 const authorOf = (post: KeptPost) => `${groupOf(post)}:${post.authorKey}`
@@ -40,7 +45,10 @@ const postsArb = fc
         fc.record({
           source: fc.constant(ranking.source),
           score: fc.constant(ranking.score),
-          authorKey: fc.oneof(fc.constantFrom(...PROLIFIC), fc.constantFrom(...OCCASIONAL)),
+          authorKey: fc.oneof(
+            fc.constantFrom(...PROLIFIC),
+            fc.constantFrom(...OCCASIONAL, ...HANDLES),
+          ),
           authorHandle: fc.oneof(
             { weight: 8, arbitrary: fc.constant(null) },
             fc.constantFrom(...HANDLES),
@@ -114,10 +122,11 @@ describe("shownPosts", () => {
     "never shows a blocked post or author, whatever the case of the block",
     ({ posts, lists }) => {
       const authors = new Set(lists.authors.map((author) => author.toLowerCase()))
-      const mirror = /\.xmirror\.bot$|\.extwitter\.link$/i
+      const mirror = /\.xmirror\.bot$|\.extwitter\.link$|-mir-rt\.selfhosted\.social$/i
       for (const post of shownPosts(posts, lists)) {
         expect(lists.posts).not.toContain(post.id)
         expect(authors.has(post.authorKey.toLowerCase())).toBe(false)
+        expect(post.authorKey).not.toMatch(mirror)
         if (post.authorHandle != null) {
           expect(authors.has(post.authorHandle.toLowerCase())).toBe(false)
           expect(post.authorHandle).not.toMatch(mirror)

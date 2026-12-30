@@ -40,7 +40,13 @@ export type RefreshReport = {
   broken: Array<string>
 }
 
-type Row = Stored & { source: string; score: number; goneSignals: number }
+type Row = Stored & {
+  authorKey: string
+  authorHandle: string | null
+  source: string
+  score: number
+  goneSignals: number
+}
 type Outcomes = Map<string, Outcome>
 
 /** A site whose posts all look gone at once is failing: those count as failures instead. */
@@ -125,7 +131,7 @@ export async function refreshPosts(scope: RefreshScope, now = Date.now()): Promi
     .filter((row) => !blocked.hides(row))
     // Posts not loaded yet go first, so a refresh X cuts short still fills them in.
     .toSorted((left, right) => Number(left.content != null) - Number(right.content != null))
-    .map(({ authorKey: _key, authorHandle: _handle, content, ...row }) => ({
+    .map(({ content, ...row }) => ({
       ...row,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the store writes content
       content: (content ?? null) as PostContent | null,
@@ -159,7 +165,15 @@ export async function refreshPosts(scope: RefreshScope, now = Date.now()): Promi
     if (!result) continue
     const outcome = checkedUpdate(row.content, result)
     if (outcome.kind === "loaded") {
-      if (sameContent(outcome.content, row.content) && row.score === scoreOf(outcome.content)) {
+      const { content } = outcome
+      const authorKey = content.source === "x" ? content.author.handle.toLowerCase() : row.authorKey
+      const authorHandle = content.source === "bluesky" ? content.author.handle.toLowerCase() : null
+      if (
+        sameContent(content, row.content) &&
+        row.score === scoreOf(content) &&
+        row.authorKey === authorKey &&
+        row.authorHandle === authorHandle
+      ) {
         report.unchanged++
         unchanged.push(row.id)
         continue
@@ -169,7 +183,9 @@ export async function refreshPosts(scope: RefreshScope, now = Date.now()): Promi
         db
           .update(posts)
           .set({
-            content: outcome.content,
+            content,
+            authorKey,
+            authorHandle,
             score: scoreOf(outcome.content),
             postedAt: outcome.content.postedAt,
             loadedAt: at,

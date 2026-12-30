@@ -595,7 +595,9 @@ it("doesn't blame the filters for posts that credit another model, and counts a 
 it("looks again only at a post older filters turned down, and saves why each one was kept or not", async () => {
   network.bluesky.clear()
   novaPosts(3)
-  const [fresh, older, seen] = [...network.bluesky.keys()].map((key) => key.replace(`${DID}/`, ""))
+  const [fresh, older, seen] = [...network.bluesky.keys()].map((key) =>
+    key.replace(`${DID}/`, `https://bsky.app/profile/${DID}/post/`),
+  )
   // A build from before the ledger saves only these two columns.
   await db.insert(seenPosts).values([
     { id: older, filters: FILTERS_VERSION - 1 },

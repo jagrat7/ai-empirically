@@ -95,11 +95,16 @@ function encode(view: View) {
 function decode(raw: unknown): View | null {
   const copy = copySchema.safeParse(raw)
   if (!copy.success) return null
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `publish` writes the copy
-  const payload = JSON.parse(
-    gunzipSync(Buffer.from(copy.data.gzip, "base64")).toString("utf8"),
-  ) as XPostsPayload
-  return { revision: copy.data.revision, payload }
+  try {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- copy envelope checked above
+    const payload = JSON.parse(
+      gunzipSync(Buffer.from(copy.data.gzip, "base64")).toString("utf8"),
+    ) as XPostsPayload
+    if (!Array.isArray(payload?.groups) || !Array.isArray(payload.posts)) return null
+    return { revision: copy.data.revision, payload }
+  } catch {
+    return null
+  }
 }
 
 /** Keeps `view` unless this process already holds a later revision. */

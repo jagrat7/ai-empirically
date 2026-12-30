@@ -34,8 +34,12 @@ function xPost(id: string, likes: number, postedAt = RECENT): XPost {
   return {
     source: "x",
     id,
-    url: `https://x.com/maker/status/${id}`,
-    author: { name: "Maker", handle: "maker", avatarUrl: "https://pbs.twimg.com/a_bigger.jpg" },
+    url: `https://x.com/maker${id}/status/${id}`,
+    author: {
+      name: "Maker",
+      handle: `maker${id}`,
+      avatarUrl: "https://pbs.twimg.com/a_bigger.jpg",
+    },
     text: "",
     postedAt,
     likes,
@@ -65,7 +69,10 @@ function answerX(link: string) {
   }
   const { likes, postedAt } = answer.post
   return Response.json({
-    status: { ...xStatus(id, { likes }), created_timestamp: Date.parse(postedAt) / 1000 },
+    status: {
+      ...xStatus(id, { likes, handle: answer.post.author.handle }),
+      created_timestamp: Date.parse(postedAt) / 1000,
+    },
   })
 }
 
@@ -183,6 +190,15 @@ function answerTo(id: string, signal: Signal, stored: Stored, recent: boolean): 
   const likes = signal.likes === "same" ? Number(likesOf(stored.content)) : signal.likes
   return { kind: "post", post: xPost(id, likes, recent ? RECENT : OLD) }
 }
+
+it("updates the author used for blocking when an X handle changes", async () => {
+  await db.insert(posts).values(row("1"))
+  const post = xPost("1", 10)
+  post.author.handle = "NewMaker"
+  answers.set("1", { kind: "post", post })
+  await XPostsService.refresh("all")
+  expect((await db.select().from(posts))[0].authorKey).toBe("newmaker")
+})
 
 const shownColumns = (post?: Stored) => ({
   content: post?.content,

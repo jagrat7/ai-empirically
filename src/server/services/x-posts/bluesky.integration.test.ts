@@ -35,6 +35,7 @@ it.prop(
   try {
     const total = segments.reduce((sum, ms) => sum + ms, 0)
     expect(await playlistDurationMs(playlist)).toBe(total > 0 ? total : null)
+    expect(await playlistDurationMs(new URL(stream, playlist).href)).toBe(total > 0 ? total : null)
   } finally {
     vi.unstubAllGlobals()
   }

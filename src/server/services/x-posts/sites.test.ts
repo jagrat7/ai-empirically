@@ -42,7 +42,7 @@ const postForms = fc.oneof(
     .map(({ actor: author, rkey: key, host, tail, pad }) => ({
       input: `${pad}${host}/profile/${author}/post/${key}${tail}${pad}`,
       link: blueskyLink({ actor: author.toLowerCase(), rkey: key }),
-      id: key,
+      id: `https://bsky.app/profile/${author.toLowerCase()}/post/${key}`,
     })),
   fc
     .record({

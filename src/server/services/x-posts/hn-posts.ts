@@ -157,7 +157,7 @@ const ATTRIBUTE = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
 /** The page's `og:` and `twitter:` meta tags, first one of each name winning. */
 export function metaTags(html: string) {
   const tags = new Map<string, string>()
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of html.matchAll(/<meta\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi)) {
     const attributes = new Map(
       [...tag.matchAll(ATTRIBUTE)].map(([, name, ...values]) => [
         name.toLowerCase(),
@@ -286,7 +286,7 @@ const leadTo = (id: string): Lead => ({
   load: async () => candidate(await loadStory(id)),
 })
 
-/** The item id in a kept story's. */
+/** The item id in a kept story. */
 const itemOf = (story: Stored) => story.id.replace(/^hn:/, "")
 
 /** Stories' points and text from Algolia, keeping the cover read from each site when it was found. */

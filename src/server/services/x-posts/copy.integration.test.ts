@@ -87,6 +87,21 @@ const redis = {
   pins: { video: JSON.stringify(["veo-3-1"]), image: "not json either" },
 }
 
+it("keeps Bluesky records with the same key under different authors separate", async () => {
+  const other = blueskyUrl.replace("artist", "other")
+  const report = await XPostsService.copyFromRedis({
+    ...redis,
+    record: { posts: [blueskyUrl, other].map((url) => ({ ...kept, url, likes: 1 })) },
+  })
+  expect(report).toMatchObject({ posts: 2, loaded: 1, duplicates: 0 })
+  expect(
+    await db.select({ id: posts.id, score: posts.score }).from(posts).orderBy(posts.id),
+  ).toEqual([
+    { id: blueskyUrl, score: 12 },
+    { id: other, score: 1 },
+  ])
+})
+
 it("copies the posts with the content the page held, and the rest of what Redis held", async () => {
   const report = await XPostsService.copyFromRedis(redis)
 
@@ -124,7 +139,7 @@ it("copies the posts with the content the page held, and the rest of what Redis 
       lastError: "X returned 503",
     },
     {
-      id: "3n3kgrlewxc2a",
+      id: blueskyUrl,
       source: "bluesky",
       authorKey: "did:plc:artist",
       authorHandle: "artist.bsky.social",
@@ -156,6 +171,49 @@ it("copies the posts with the content the page held, and the rest of what Redis 
   expect(await db.select().from(revisions).orderBy(revisions.record)).toEqual([
     { record: "examples", revision: 1 },
     { record: "graph-pins", revision: 1 },
+  ])
+})
+
+it("skips malformed links and keeps legacy IDs and counts for valid records", async () => {
+  const valid = [
+    { ...kept, url: "https://x.com/Author/status/1", likes: 10 },
+    { ...kept, url: "https://bsky.app/profile/author.bsky.social/post/3n0", likes: 20 },
+    { ...kept, url: "https://news.ycombinator.com/item?id=2", source: "hn", points: 30 },
+  ]
+  const invalid = [
+    { ...kept, url: "not a post" },
+    { ...kept, url: "https://x.com.evil.example/Author/status/1" },
+    { ...kept, url: "https://x.com/Author/status/1/photo/1" },
+    { ...kept, url: "https://bsky.app/profile/author.bsky.social/post/" },
+    { ...kept, url: "https://news.ycombinator.com/item?id=2&id=3", source: "hn" },
+    { ...valid[0], source: "hn" },
+    { ...valid[1], source: "x" },
+  ]
+  const report = await XPostsService.copyFromRedis({
+    record: { posts: [...invalid, ...valid] },
+    examples: {
+      fetchedAt: kept.foundAt,
+      payload: {
+        posts: [
+          { ...valid[0], id: "1", source: "hn", postedAt: kept.foundAt, points: 100 },
+          { ...valid[1], id: "3n0", source: "bluesky", url: "not a post", postedAt: kept.foundAt },
+        ],
+      },
+    },
+    pins: null,
+  })
+
+  expect(report).toMatchObject({ posts: 3, loaded: 0, duplicates: 0 })
+  expect(report.unreadable).toEqual(invalid.map(({ url }) => url))
+  expect(
+    await db
+      .select({ id: posts.id, source: posts.source, score: posts.score })
+      .from(posts)
+      .orderBy(posts.score),
+  ).toEqual([
+    { id: "1", source: "x", score: 10 },
+    { id: valid[1].url, source: "bluesky", score: 20 },
+    { id: "hn:2", source: "hn", score: 30 },
   ])
 })
 
