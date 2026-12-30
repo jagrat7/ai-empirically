@@ -2,6 +2,7 @@
   "type": "web",
   "title": "AI Empirically",
   "description": "Interactive 2D and 3D charts for comparing language models across benchmarks, cost, speed, and quality.",
+  "summary": "Compares AI models on [score, cost and speed](chart-scatter@0), connects [the ones nothing beats](trophy@8.9), and turns into [a cube you can spin](cube@17.4).",
   "tags": ["TypeScript", "React", "Three.js"],
   "icon": "public/logo192.png",
   "image": "docs/images/chart-dark.png",
