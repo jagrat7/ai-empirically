@@ -1,16 +1,11 @@
 {
   "type": "web",
   "title": "AI Empirically",
-  "description": "Interactive 2D and 3D charts for comparing language models across benchmarks, cost, speed, and quality.",
-  "summary": "Compares AI models on [score, cost and speed](chart-scatter@0), connects [the ones nothing beats](trophy@8.9), and turns into [a cube you can spin](cube@17.4).",
+  "description": "Helps you choose an AI model for a job, from coding to images, video and speech, with benchmark graphs, examples people made and usage trends.",
+  "summary": "Helps you pick an AI model by [what it scores and costs](chart-scatter@0), [what people make with it](images@5.4) and [how much it gets used](trend-up@10.5).",
   "tags": ["TypeScript", "React", "Three.js"],
   "icon": "public/logo192.png",
-  "image": "docs/images/chart-dark.png",
-  "images": [
-    "docs/images/chart-dark.png",
-    "docs/images/chart-light.png",
-    "docs/images/chart-3d.png",
-    "docs/images/mobile.png",
-    "docs/images/chart-arena.png"
-  ]
+  "image": "docs/images/portfolio.webp",
+  "clip": "docs/images/portfolio.mp4",
+  "images": ["docs/images/graphs.webp", "docs/images/examples.webp", "docs/images/usage.webp"]
 }
