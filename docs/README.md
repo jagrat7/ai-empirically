@@ -25,7 +25,7 @@ I just want a calm way to find out which model is good at what, without digging 
 
 Every leaderboard publishes its own slice of the picture. One has coding scores, another image or video ratings, another speech accuracy, cost or speed. Answering _"which coding model gives me the best score per dollar?"_ or _"which image model is worth trying?"_ shouldn't mean opening ten tabs and doing the math yourself.
 
-So AI Empirically pulls those benchmarks into one place and pairs them with real examples people made and usage trends, across coding, image, video, speech, automation, puzzles, writing and speed models.
+So AI Empirically pulls those benchmarks into one place, for coding, images, video, speech, automation, puzzles, writing and speed. Beside them it shows real things people made with each model, and how much models get used.
 
 ## What you can do
 
@@ -57,7 +57,7 @@ So AI Empirically pulls those benchmarks into one place and pairs them with real
     </td>
     <td width="50%" valign="top">
       <b>🔎 Sources on every point</b><br />
-      Each axis and tooltip names its benchmark, with dates and run details, and the Sources dialog links out to every leaderboard.
+      Each axis and tooltip names its benchmark, with the date and run details where the source gives them. The Sources dialog links out to every leaderboard.
     </td>
   </tr>
   <tr>
@@ -93,7 +93,7 @@ So AI Empirically pulls those benchmarks into one place and pairs them with real
 
 Numbers only tell part of the story. [Examples](https://aiempirically.fyi/examples) collects posts from X, Bluesky and Hacker News showing things people actually made with each model, with images, videos and writing excerpts.
 
-Each category sits beside its ranked model list and a **Chart** button that opens those models on the graph. Filter by category (Shift-click to combine more than one) or by model, and sort by **Newest** or **Most liked**. On any chart, the **Examples** button and point tooltips jump straight to posts for those models.
+Each category sits beside its ranked model list and a **Chart** button that opens those models on the graph. Filter by category (Shift-click to combine more than one) or by model, and sort by **Newest** or **Most liked**. When there are posts for the models on a chart, its **Examples** button and point tooltips jump straight to them.
 
 <a href="https://aiempirically.fyi/examples">
   <img src="images/examples.webp" alt="Examples page showing coding posts with media beside the FrontierCode 2.0 model ranking" />
@@ -106,7 +106,7 @@ Each category sits beside its ranked model list and a **Chart** button that open
 - **API usage** ranks models by share of API tokens over the last 7 days across OpenRouter and Vercel AI Gateway, with trend sparklines and 7-day change. Switch sources with the **via** picker, or filter by **Coding** (OpenRouter weekly token share), **Image** (Vercel image generations) or **Video** (Vercel video generations).
 - **Mentions** counts posts naming each recent model over the last 7 days on Bluesky and Hacker News, combined or per site.
 
-Search or pick models to narrow the board, and click any row for its source breakdown and full trend chart.
+Search or pick models to narrow the board. Click an API usage row for its full trend chart, or a Mentions row for its count on each site.
 
 <a href="https://aiempirically.fyi/usage">
   <img src="images/usage.webp" alt="Usage page ranking models by share of API tokens over the last 7 days, with trend sparklines and 7-day change" />
@@ -136,10 +136,11 @@ Search or pick models to narrow the board, and click any row for its source brea
 | [Artificial Analysis Speech to Text](https://artificialanalysis.ai/speech-to-text/non-streaming)                                                                                                                                     | Word accuracy and price per 1,000 minutes of audio                              |
 | [Artificial Analysis Speech to Speech](https://artificialanalysis.ai/speech-to-speech) (Big Bench Audio, Full Duplex Bench, τ-Voice)                                                                                                 | Speech reasoning, conversational dynamics and voice agent scores                |
 | [FrontierCode](https://cognition.com/frontiercode)                                                                                                                                                                                   | Coding scores, task cost, output tokens per task                                |
-| [Terminal-Bench 4.1](https://www.tbench.ai/) and [Terminal-Bench Science](https://www.terminal-bench-science.ai/)                                                                                                                    | Terminal and scientific task scores, task cost, task duration                   |
+| [Terminal-Bench 4.1](https://www.tbench.ai/) | Terminal task scores, task cost, task duration |
+| [Terminal-Bench Science](https://www.terminal-bench-science.ai/) | Scientific task scores, task cost |
 | [CursorBench](https://cursor.com/evals)                                                                                                                                                                                              | Coding scores in Cursor, task cost, output tokens per task                      |
 | [ReactBench](https://www.reactbench.com/)                                                                                                                                                                                            | React coding scores, task cost, output tokens per task                          |
-| DesignArena ([Image](https://intelligence.ai/leaderboard/image/image), [Video](https://intelligence.ai/leaderboard/video/video), [Text to Speech](https://intelligence.ai/leaderboard/audio/tts))                                    | Preference ratings, cost and time per generation, vote counts                   |
+| DesignArena ([Image](https://intelligence.ai/leaderboard/image/image), [Video](https://intelligence.ai/leaderboard/video/video), [Text to Speech](https://intelligence.ai/leaderboard/audio/tts))                                    | Preference ratings, time per generation, vote counts, and cost for images and videos                   |
 | [Higgsfield Arena](https://higgsfield.ai/arena) (Image and Video)                                                                                                                                                                    | Preference ratings, vote counts                                                 |
 | [BudgetPixel Arena](https://budgetpixel.com/arena/leaderboard)                                                                                                                                                                       | Image preference ratings, time per image, vote counts                           |
 | [AutomationBench](https://zapier.com/benchmarks)                                                                                                                                                                                     | Workflow reliability (pass^5), task cost                                        |
