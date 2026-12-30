@@ -113,7 +113,7 @@ const submitted = fc.oneof(
     })
     .map(({ rkey, author }) => ({
       input: `https://bsky.app/profile/${author}/post/${rkey}`,
-      id: rkey as string | null,
+      id: `https://bsky.app/profile/${ARTIST}/post/${rkey}` as string | null,
     })),
   fc.constantFrom(...HN_IDS).map((item) => ({
     input: `news.ycombinator.com/item?id=${item}#comments`,
@@ -154,12 +154,26 @@ it("keeps a post's DID link over a handle its author no longer uses, in either o
   ]) {
     await freshStores()
     const report = await submit(links, veo.id, releasesOf([veo]), { from: "user" })
-    expect(report.accepted.map((post) => leadTo(post.url)?.id)).toEqual([rkey])
+    expect(report.accepted.map((post) => leadTo(post.url)?.id)).toEqual([byDid])
   }
 })
 
 describe("with the examples database", () => {
   beforeEach(freshStores)
+
+  it("keeps two Bluesky authors with the same record key and blocks only the chosen link", async () => {
+    const key = RKEYS[0]
+    const other = "did:plc:another"
+    network.bluesky.set(
+      `${other}/${key}`,
+      blueskyView(other, "another.bsky.social", key, { thumb: "https://cdn.bsky.app/another.jpg" }),
+    )
+    const links = [ARTIST, other].map((actor) => `https://bsky.app/profile/${actor}/post/${key}`)
+    const result = await submit(links, veo.id, releasesOf([veo]), { from: "user" })
+    expect(result.accepted.map((post) => post.url).toSorted()).toEqual(links.toSorted())
+    await setBlocked({ post: links[0] }, true)
+    expect((await XPostsService.examples())?.posts.map((post) => post.url)).toEqual([links[1]])
+  })
 
   it("blocks and unblocks posts and authors", async () => {
     await setBlocked({ post: "https://x.com/someone/status/2059000000000000001" }, true)
@@ -172,7 +186,9 @@ describe("with the examples database", () => {
     await setBlocked({ author: "spammer" }, false)
     expect((await discoveryStats()).blockedAuthors).toEqual([])
     await setBlocked({ post: "https://bsky.app/profile/theo.io/post/3n3kgrlewxc2a" }, true)
-    expect((await discoveryStats()).blockedPosts).toContain("3n3kgrlewxc2a")
+    expect((await discoveryStats()).blockedPosts).toContain(
+      "https://bsky.app/profile/theo.io/post/3n3kgrlewxc2a",
+    )
     await expect(setBlocked({ post: "not a post" }, true)).rejects.toThrow("Not a post id or link")
   })
 

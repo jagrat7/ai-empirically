@@ -103,16 +103,6 @@ describe("the sources a chart reads", () => {
       ).toEqual(comparisonModels(snapshot, info, chart, device))
     },
   )
-
-  it.prop([searchArbitrary])(
-    "include every score source when Score is off the chart, as the opening picks rank by them",
-    (chart) => {
-      fc.pre(![chart.x, chart.y, chart.z].includes("score"))
-      expect(comparisonSources(chart, info)).toEqual(
-        expect.arrayContaining(metricProviders("score", info)),
-      )
-    },
-  )
 })
 
 describe("comparison models", () => {

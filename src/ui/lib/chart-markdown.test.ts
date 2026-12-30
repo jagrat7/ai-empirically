@@ -1,7 +1,10 @@
 import { fc, it } from "@fast-check/vitest"
 import { describe, expect } from "vitest"
 
-import { prefersMarkdown } from "./chart-markdown"
+import { aggregateModels } from "#/server/services/model-aggregator/derive"
+import { allFixtureInputs } from "#/server/services/model-aggregator/fixture-inputs"
+import { ProvidersService } from "#/server/services/providers"
+import { chartMarkdown, prefersMarkdown } from "./chart-markdown"
 
 const quality = fc.integer({ min: 0, max: 1000 }).map((q) => q / 1000)
 
@@ -82,4 +85,29 @@ describe("prefersMarkdown", () => {
         expect(prefersMarkdown(header([...others, { type: "text/markdown", q: high }]))).toBe(true)
     },
   )
+})
+
+describe("chartMarkdown", () => {
+  const info = ProvidersService.info()
+  const { snapshot } = aggregateModels(allFixtureInputs())
+
+  it.prop([fc.boolean()])("describes a pinned task benchmark without a Score axis", (swap) => {
+    const metrics = swap
+      ? ({ x: "duration", y: "cost" } as const)
+      : ({ x: "cost", y: "duration" } as const)
+    const search = { ...metrics, xSource: "designArena" }
+    const markdown = chartMarkdown(
+      info,
+      snapshot,
+      search,
+      new URLSearchParams(search),
+      "https://example.com",
+    )
+    const linkSection = markdown.split("## Building a chart link")[0]
+
+    expect(linkSection).toContain("DesignArena Image")
+    expect(linkSection).toContain("`xSource=designArena`")
+    expect(linkSection).not.toContain("Score axis")
+    expect(linkSection).not.toContain("did not set the shared task benchmark")
+  })
 })

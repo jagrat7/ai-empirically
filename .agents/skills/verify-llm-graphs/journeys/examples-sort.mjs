@@ -46,7 +46,6 @@ export default async function examplesSort({ page, step, check }) {
       })),
     [...byUrl.keys()])
   const ordered = (list, key) => list.every((url, i) => i === 0 || key(byUrl.get(list[i - 1])) >= key(byUrl.get(url)))
-  const models = (list) => new Set(list.map((url) => byUrl.get(url)))
   const groupOf = new Map(
     fixture.groups.flatMap((group) => group.posts.map((id) => [id, group.models.join()])),
   )

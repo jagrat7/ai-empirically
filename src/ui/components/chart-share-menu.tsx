@@ -95,7 +95,7 @@ export function ChartShareMenu({
   async function imageBlob() {
     const plot = await renderPlot(EXPORT_SCALE)
 
-    return shareCardBlob(plot, { title: shareTitle(data) }, EXPORT_SCALE)
+    return shareCardBlob(plot, shareTitle(data), EXPORT_SCALE)
   }
 
   function copyLink() {

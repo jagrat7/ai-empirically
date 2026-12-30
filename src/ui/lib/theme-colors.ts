@@ -73,11 +73,11 @@ export function resolveCssColor(value: string, fallback = "#888888") {
   const raw = value
     .trim()
     .replaceAll(VARIABLE_PATTERN, (_, name: string) => styles.getPropertyValue(name).trim())
-  const resolved = (raw === "" ? null : paintToHex(raw)) ?? fallback
+  const resolved = raw === "" ? null : paintToHex(raw)
 
-  if (observer) cache.set(key, resolved)
+  if (observer && resolved != null) cache.set(key, resolved)
 
-  return resolved
+  return resolved ?? fallback
 }
 
 function readThemeColors(): ThemeColors {
@@ -129,6 +129,7 @@ function startObserving() {
 function stopObserving() {
   observer?.disconnect()
   observer = null
+  cache.clear()
 }
 
 function getSnapshot() {
@@ -159,5 +160,5 @@ export function useThemeColors() {
     [version],
   )
 
-  return { colors, resolve, version }
+  return { colors, resolve }
 }

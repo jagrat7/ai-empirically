@@ -47,7 +47,7 @@ function metricLines(info: ProvidersInfo) {
     const name = metric === "score" ? label : metricAxisLabel(metric, null, info)
     const direction = better == null ? "" : `, ${better} is better`
     const sources = isTaskMetric(metric)
-      ? "always the Score axis's benchmark, or the one it names when it measures none"
+      ? "the Score axis's benchmark when present, or the source it names for task metrics it does not measure. Without Score, the chart can use a shared task benchmark"
       : metricProviders(metric, info)
           .map((source) => `\`${source}\``)
           .join(", ")
@@ -129,8 +129,8 @@ export function llmsTxt(
     "",
     "- `x` and `y` are the horizontal and vertical axes. They default to `cost` and `score`.",
     "- `z` is optional. Setting it turns the chart into a 3D cube.",
-    "- `xSource`, `ySource` and `zSource` pick which source an axis reads. Leave one out to use the metric's first source listed below.",
-    "- `cost` (task cost), `duration` (task duration) and `tokens` (output tokens per task) always describe the Score axis's benchmark, so give them no source of their own. Pick the benchmark on the `score` axis instead.",
+    "- `xSource`, `ySource` and `zSource` pick which source an axis reads. If omitted, the chart uses the default source for that comparison.",
+    "- `cost` (task cost), `duration` (task duration) and `tokens` (output tokens per task) use the Score axis's benchmark or its designated task source. Without Score, the chart uses the first source parameter supplied for a task axis to try to pin a shared benchmark. With `tokens` it must publish every selected task metric. Otherwise it must publish both cost and duration.",
     "- `models` names one model by its id from the Models list below. Repeat it once per model. Leave it out and the chart shows the reader's saved picks, or the site's default picks of strong recent models, fewer of them on a phone.",
     "- `log` puts a metric on a log scale, on whichever axis it sits. Repeat it once per metric. It only affects metrics a log scale fits, such as `cost`, `price` and `speed`; others stay linear. Every axis is linear by default on larger screens, and log-capable axes open on log on a phone, unless the reader put it on log or linear on that graph or changed the log scale setting.",
     "- `linear` keeps a metric linear for a reader who would otherwise see it on log. Repeat it once per metric.",

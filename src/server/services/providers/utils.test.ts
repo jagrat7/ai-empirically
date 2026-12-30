@@ -43,7 +43,7 @@ const knownSpellingArb = fc
   )
   .chain(([level, word]) => anySpelling(word).map((spelling) => ({ level, spelling })))
 
-const blankArb = fc.constantFrom(null, undefined, "", " ", "\t", "  \n ")
+const blankArb = fc.constantFrom("--_", null, undefined, "", " ", "\t", "  \n ")
 const modeArb = fc.constantFrom<ReasoningMode>("on", "off", "unknown")
 const budgetArb = fc.nat({ max: 10_000_000 }).map((tokens) => `${tokens}k`)
 /** A level word no rule knows, which ranks after every known level and budget. */
@@ -56,6 +56,12 @@ const newWordArb = fc
   )
 
 describe("normalizeLevel", () => {
+  it.prop([anySpelling("constructor")])(
+    "preserves an unknown level named like an inherited key",
+    (word) => {
+      expect(normalizeLevel(word)).toBe("constructor")
+    },
+  )
   it.prop([knownSpellingArb])("spells a known level one way however it's written", (known) => {
     expect(normalizeLevel(known.spelling)).toBe(known.level)
   })
@@ -117,7 +123,9 @@ describe("effortOrder", () => {
   it.prop([modeArb, budgetArb, budgetArb, newWordArb])(
     "orders known levels low to high, then budgets smallest first, then new words, then unknown",
     (mode, left, right, word) => {
-      const ranks = KNOWN_LEVELS.map((level) => effortOrder(mode, level))
+      const ranks = ["minimal", "low", "medium", "high", "xhigh", "max"].map((level) =>
+        effortOrder(mode, level),
+      )
       const [small, large] = [left, right].toSorted(
         (a, b) => Number.parseInt(a) - Number.parseInt(b),
       )

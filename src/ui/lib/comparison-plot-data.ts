@@ -3,13 +3,13 @@ import type { Model } from "#/ui/lib/model-view"
 
 import { METRIC_CONFIG } from "#/ui/lib/metrics"
 
-export const PLOT_AXES_2D = ["x", "y"] as const
-export const PLOT_AXES_3D = ["x", "y", "z"] as const
+const PLOT_AXES_2D = ["x", "y"] as const
+const PLOT_AXES_3D = ["x", "y", "z"] as const
 
 export type PlotAxis = (typeof PLOT_AXES_3D)[number]
 
 /** A missing `z` keeps the plot two-dimensional; both renderers read the same shape. */
-export type PlotMetrics = { x: Metric; y: Metric; z?: Metric | null }
+type PlotMetrics = { x: Metric; y: Metric; z?: Metric | null }
 
 export type PlotDomain = { min: number; max: number }
 
@@ -315,10 +315,7 @@ function byAxis<T>(pick: (axis: PlotAxis) => T): Record<PlotAxis, T> {
 }
 
 /**
- * Renderer-neutral plot model: one O(n) pass over the models produces the points,
- * per-axis domains, per-model series and the id lookup that both the TanStack Charts and the
- * React Three Fiber charts read. Keeping it here is what makes the two renderers
- * agree on ordering, normalization, axis scales and exclusions.
+ * Shared plot data for the TanStack Charts and React Three Fiber renderers.
  *
  * `ratio` marks the axes whose metric may go log (see `isRatioMetric`); an axis it
  * leaves out falls back to the metric's own `ratio` flag. `scale` holds the reader's
@@ -352,9 +349,10 @@ export function buildPlotData(
     if (x == null || y == null || z == null) continue
 
     const values: Record<PlotAxis, number> = { x, y, z }
-    const seriesKey = `${model.model}${model.configuration ? `/${model.configuration}` : ""}`
+    const run = [model.harness ?? null, model.configuration ?? null]
+    const seriesKey = `${model.model}/${encodeURIComponent(JSON.stringify(run))}`
     const point: PlotPoint = {
-      id: `${model.model}-${model.mode}-${model.level}${model.configuration ? `-${model.configuration}` : ""}`,
+      id: `${seriesKey}/${encodeURIComponent(JSON.stringify([model.mode, model.level]))}`,
       index: points.length,
       label: pointLabel(model),
       seriesKey,

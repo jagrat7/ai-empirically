@@ -14,6 +14,7 @@ export type Theme = "light" | "dark"
 export const THEME_TOGGLE_KEY = "d"
 
 const listeners = new Set<() => void>()
+let systemPreference: MediaQueryList | undefined
 
 export function systemTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
@@ -97,7 +98,8 @@ function toggleOnKey(event: KeyboardEvent) {
 /** However many controls show the theme, the page listens for the system and the key once. */
 function subscribe(notify: () => void) {
   if (listeners.size === 0) {
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", followSystem)
+    systemPreference = window.matchMedia("(prefers-color-scheme: dark)")
+    systemPreference.addEventListener("change", followSystem)
     window.addEventListener("keydown", toggleOnKey)
   }
   listeners.add(notify)
@@ -105,7 +107,8 @@ function subscribe(notify: () => void) {
   return () => {
     listeners.delete(notify)
     if (listeners.size > 0) return
-    window.matchMedia("(prefers-color-scheme: dark)").removeEventListener("change", followSystem)
+    systemPreference?.removeEventListener("change", followSystem)
+    systemPreference = undefined
     window.removeEventListener("keydown", toggleOnKey)
   }
 }

@@ -1,5 +1,6 @@
 import { fc, it } from "@fast-check/vitest"
 import { describe, expect } from "vitest"
+import { BROKEN_SCRIPTS, flightPage } from "../flight-test-helpers"
 import {
   DESIGN_ARENA_IMAGE,
   DESIGN_ARENA_TTS,
@@ -10,31 +11,13 @@ import {
 } from "./design-arena"
 
 const BOARDS = [DESIGN_ARENA_IMAGE, DESIGN_ARENA_VIDEO, DESIGN_ARENA_TTS]
-const BROKEN_SCRIPTS = [
-  `<script>self.__next_f.push([1,"oops)</script>`,
-  `<script>self.__next_f.push(oops</script>`,
-  `<script>console.log(1)</script>`,
-]
 const CREATORS: Record<string, string | null> = {
   openai: "OpenAI",
   klingai: "Kling",
   fal: null,
   "": null,
   "acme-lab": "acme-lab",
-}
-
-/** Flight data cut into script chunks at any points, with unreadable scripts among them. */
-function page(text: string, cuts: Array<number>, broken: Array<[number, string]>) {
-  const points = [...new Set(cuts.map((cut) => cut % (text.length + 1)))].toSorted(
-    (left, right) => left - right,
-  )
-  const ends = [...points, text.length]
-  const scripts = [0, ...points].map(
-    (start, index) =>
-      `<script>self.__next_f.push(${JSON.stringify([1, text.slice(start, ends[index])])})</script>`,
-  )
-  for (const [at, script] of broken) scripts.splice(at % (scripts.length + 1), 0, script)
-  return scripts.join("")
+  constructor: "constructor",
 }
 
 function flight(boards: Array<unknown>, registry: Record<string, unknown>) {
@@ -57,15 +40,19 @@ const boardRow = fc.record({
   ),
   avgGenerationTimeMs: fc.option(fc.integer({ min: 1, max: 1_000_000 }), { nil: null }),
   avgCostUsd: fc.option(cents(1000), { nil: null }),
-  displayName: fc.constantFrom(
-    "GPT Image 2.6 Sunburst (quality: max, complexity: high)",
-    "p-image-ideogram (very_low)",
-    "Gemini 2.0 Flash Image Gen (Preview)",
-    "HeyGen Video 1.0 (1080p, Ultraquality)",
-    "Kling O3 (Omni)",
-    "Seedream 5.5",
+  names: fc.constantFrom(
+    [
+      "GPT Image 2.6 Sunburst (quality: max, complexity: high)",
+      "GPT Image 2.6 Sunburst",
+      "quality max, complexity high",
+    ],
+    ["p-image-ideogram (very_low)", "p-image-ideogram", "quality very low"],
+    ["Gemini 2.0 Flash Image Gen (Preview)", "Gemini 2.0 Flash Image Gen Preview"],
+    ["HeyGen Video 1.0 (1080p, Ultraquality)", "HeyGen Video 1.0", "1080p, ultraquality"],
+    ["Kling O3 (Omni)", "Kling O3"],
+    ["Seedream 5.5", "Seedream 5.5"],
   ),
-  provider: fc.constantFrom("openai", "klingai", "fal", "", "acme-lab"),
+  provider: fc.constantFrom("openai", "klingai", "fal", "", "acme-lab", "constructor"),
 })
 
 describe("parseDesignArenaPage", () => {
@@ -82,13 +69,13 @@ describe("parseDesignArenaPage", () => {
       for (const row of rows) {
         if (row.kind === "badRegistry") registry[row.modelId] = { displayName: 42 }
         else if (row.kind !== "unlisted") {
-          registry[row.modelId] = { displayName: row.displayName, provider: row.provider || null }
+          registry[row.modelId] = { displayName: row.names[0], provider: row.provider || null }
         }
       }
       const target = {
         arenaType: "models",
         category: board.board,
-        data: rows.map(({ kind, displayName: _name, provider: _provider, ...row }) =>
+        data: rows.map(({ kind, names: _names, provider: _provider, ...row }) =>
           kind === "invalid" ? { ...row, elo: -row.elo } : row,
         ),
         metadata: { lastUpdateTime: "2026-11-25T08:16:54Z" },
@@ -98,7 +85,7 @@ describe("parseDesignArenaPage", () => {
         category: other.board,
         data: [{ modelId: "decoy_", battles: 1, winRate: 50, elo: 1000 }],
       }))
-      const html = page(
+      const html = flightPage(
         flight(targetFirst ? [target, ...decoys] : [...decoys, target], registry),
         cuts,
         broken,
@@ -119,7 +106,7 @@ describe("parseDesignArenaPage", () => {
       expect(metricRows.map((row) => row.rawId)).toEqual(valid.map((row) => row.modelId))
       metricRows.forEach((metricRow, index) => {
         const row = valid[index]
-        const { name, configuration } = designArenaModel(row.displayName)
+        const [, name, configuration] = row.names
         expect(metricRow).toMatchObject({
           sourceModelId: name,
           mode: "off",
@@ -150,7 +137,11 @@ describe("parseDesignArenaPage", () => {
         category: other.board,
         data: [{ modelId: "kling-v4", battles: 1, winRate: 50, elo: 1000 }],
       }))
-      const html = page(flight(others, { "kling-v4": { displayName: "Kling 4.0" } }), cuts, [])
+      const html = flightPage(
+        flight(others, { "kling-v4": { displayName: "Kling 4.0" } }),
+        cuts,
+        [],
+      )
 
       expect(() => parseDesignArenaPage(html, board.board)).toThrow(
         `DesignArena ${board.board} board missing`,

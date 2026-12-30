@@ -7,11 +7,8 @@ import { useEffect, useRef, useState } from "react"
 import type { ModelSnapshot, ProviderName, SnapshotIndex } from "#/server/api"
 
 import { api } from "#/server/api"
-import {
-  BACKGROUND_PARTS_TIMEOUT_MS,
-  SNAPSHOT_INDEX_PATH,
-  snapshotPartPath,
-} from "#/packages/contracts"
+import { SNAPSHOT_INDEX_PATH, snapshotPartPath } from "#/packages/contracts"
+import { whenIdle } from "#/ui/lib/when-idle"
 
 /**
  * The browser fetches the snapshot in parts: a small index naming each part by a hash of its
@@ -171,15 +168,6 @@ function combineParts(
       .flatMap((result) => (result.error instanceof PartGoneError ? [result.error.message] : []))
       .join(","),
   }
-}
-
-function whenIdle(run: () => void) {
-  if (typeof requestIdleCallback === "function") {
-    const handle = requestIdleCallback(run, { timeout: BACKGROUND_PARTS_TIMEOUT_MS })
-    return () => cancelIdleCallback(handle)
-  }
-  const handle = setTimeout(run, 200)
-  return () => clearTimeout(handle)
 }
 
 export type ModelSnapshotState = {

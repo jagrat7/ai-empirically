@@ -1,23 +1,14 @@
 import { fc, it } from "@fast-check/vitest"
 import { expect } from "vitest"
+import { BROKEN_SCRIPTS, flightPage } from "../flight-test-helpers"
 import { ReactBenchProvider, parseReactBenchPage } from "./react-bench"
 
 const SOURCE = {
   tasks: 39,
-  modelFamilies: 31,
-  configurations: 95,
-  trials: 18525,
   repositories: 37,
   writeTasks: 28,
   fixTasks: 11,
-  maxTasksPerRepository: 2,
 }
-const BROKEN_SCRIPTS = [
-  `<script>self.__next_f.push([1,"oops)</script>`,
-  // No closing parenthesis: the match must still stop at this script's own end tag.
-  `<script>self.__next_f.push(oops</script>`,
-  `<script>console.log(1)</script>`,
-]
 /** Models with the lab the provider credits; a Cursor-served run strips its prefix to join them. */
 const MODELS: Record<string, string | null> = {
   "claude-opus-5-5": "Anthropic",
@@ -25,6 +16,8 @@ const MODELS: Record<string, string | null> = {
   "grok-4.5": "xAI",
   "moonshotai/kimi-k3": "Moonshot AI",
   "unknownlab-1": null,
+  constructor: null,
+  "particle-ai-model": "Particle",
 }
 const LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"]
 
@@ -38,16 +31,7 @@ function page(
     [version]: { source: SOURCE, leaderboard },
   }
   const flight = `2c:"BenchmarkChartDataProvider"\n18:${JSON.stringify(["$", "$L2d", null, { value }])}\n`
-  const points = [...new Set(cuts.map((cut) => cut % (flight.length + 1)))].toSorted(
-    (left, right) => left - right,
-  )
-  const ends = [...points, flight.length]
-  const scripts = [0, ...points].map(
-    (start, index) =>
-      `<script>self.__next_f.push(${JSON.stringify([1, flight.slice(start, ends[index])])})</script>`,
-  )
-  for (const [at, script] of broken) scripts.splice(at % (scripts.length + 1), 0, script)
-  return scripts.join("")
+  return flightPage(flight, cuts, broken)
 }
 type PageOptions = { version?: string; cuts?: Array<number>; broken?: Array<[number, string]> }
 
@@ -156,17 +140,21 @@ it.prop({
 )
 
 it.prop({
-  runs: fc.array(
-    run.filter((entry) => entry.kind !== "noId"),
-    { minLength: 1, maxLength: 5 },
+  runs: fc.uniqueArray(
+    run.filter((entry) => entry.kind === "valid"),
+    {
+      minLength: 1,
+      maxLength: 5,
+      selector: (entry) => leaderboardRow(entry).id,
+    },
   ),
   pick: fc.nat(),
-  passRate: share,
 })(
   "refuses a page that lists one run identity twice, even with different measurements",
-  ({ runs, pick, passRate }) => {
+  ({ runs, pick }) => {
     const rows = runs.map(leaderboardRow)
-    rows.push({ ...rows[pick % rows.length], passRate })
+    const duplicate = rows[pick % rows.length]
+    rows.push({ ...duplicate, passRate: duplicate.passRate === 0 ? 1 : 0 })
 
     expect(() => parseReactBenchPage(page(rows))).toThrow(/duplicate/)
   },
@@ -191,3 +179,19 @@ it("never reads a leaderboard whose chunk is damaged", () => {
     parseReactBenchPage(`${chunks[0].slice(0, -40)}</script>${chunks.slice(1).join("</script>")}`),
   ).toThrow(/leaderboard missing/)
 })
+
+it.prop([fc.integer({ min: 2, max: 8 }), fc.nat()])(
+  "drops repeated empty IDs and omits estimated token counts from score detail",
+  (count, tokens) => {
+    const payload = parseReactBenchPage(
+      page([
+        { ...OPUS, hasEstimatedUsage: true, avgOutTokens: tokens },
+        ...Array.from({ length: count }, () => ({ ...OPUS, id: "" })),
+      ]),
+    )
+    const [row] = new ReactBenchProvider().toMetricRows(payload)
+    expect(payload.dropped).toHaveLength(count)
+    expect(row.metrics.outputTokensPerTask).toBeNull()
+    expect(row.measurements?.score?.detail).not.toContain("Mean output tokens/rollout")
+  },
+)

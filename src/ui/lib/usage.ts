@@ -142,7 +142,6 @@ export function categoriesWithout(view: UsageIndex | null, keys: ReadonlyArray<C
 const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
 const WHOLE = new Intl.NumberFormat("en-US")
 
-/** A share to three significant figures; posts as a whole number. */
 export function formatUsage(value: number, unit: UsageUnit) {
   if (unit === "posts") return WHOLE.format(value)
   return `${value >= 10 ? value.toFixed(1) : value.toFixed(2)}%`

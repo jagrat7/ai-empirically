@@ -87,11 +87,6 @@ function taskCostsFrom(name: ProviderName) {
   return source instanceof ArtificialAnalysisArenaProvider ? source.taskCostsFrom : undefined
 }
 
-function taskCosts(name: ProviderName) {
-  const board = taskCostsFrom(name)
-  return board ? { taskCostsFrom: board } : {}
-}
-
 function presentations(readers: Partial<Record<MetricKey, { presentation?: MetricPresentation }>>) {
   return Object.fromEntries(
     METRIC_KEYS.flatMap((key) => {
@@ -116,24 +111,25 @@ export const ProvidersService = {
   record,
   taskCostsFrom,
   providersFor(metric: MetricKey): Array<ProviderName> {
-    return (
-      ProvidersService.names
-        .filter((name) => metricSources[name].metrics[metric] != null)
-        // Keep the chosen benchmark defaults as new sources are registered.
-        .toSorted((a, b) => defaultRank(a) - defaultRank(b))
-    )
+    return ProvidersService.names
+      .filter((name) => metricSources[name].metrics[metric] != null)
+      .toSorted((a, b) => defaultRank(a) - defaultRank(b))
   },
   info(editions: Array<EditionListing> = []): ProvidersInfo {
     const info: ProvidersInfo = {
       displayNames: record((name) => metricSources[name].displayName),
-      sources: record((name) => ({
-        href: metricSources[name].href,
-        abbreviation: metricSources[name].abbreviation,
-        publisher: metricSources[name].publisher,
-        category: metricSources[name].category,
-        summary: metricSources[name].summary,
-        ...taskCosts(name),
-      })),
+      sources: record((name) => {
+        const source = metricSources[name]
+        const board = taskCostsFrom(name)
+        return {
+          href: source.href,
+          abbreviation: source.abbreviation,
+          publisher: source.publisher,
+          category: source.category,
+          summary: source.summary,
+          ...(board ? { taskCostsFrom: board } : {}),
+        }
+      }),
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- all metric keys are populated
       metricProviders: Object.fromEntries(
         METRIC_KEYS.map((key) => [key, ProvidersService.providersFor(key)]),

@@ -1,4 +1,4 @@
-import { desc, eq, sql } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 
 import {
   CHANGE_RECORDS,
@@ -12,7 +12,7 @@ import {
 import { database, requireDatabase } from "../db/client"
 import { bumpRevision } from "../db/revisions"
 import { blocks, discoveryRuns, posts } from "../db/schema"
-import { resolveBlueskyHandle } from "./bluesky"
+import { blueskyLink, blueskyPostRef, resolveBlueskyHandle } from "./bluesky"
 import type { ExampleCategory } from "./examples"
 import { openIntake, reported } from "./intake"
 import { countSeen } from "./ledger"
@@ -53,6 +53,14 @@ export function submittedBy({ from, screen }: Pick<SubmitOptions, "from" | "scre
   return by
 }
 
+async function resolveLead(lead: Lead) {
+  if (lead.source !== "bluesky") return lead
+  const ref = blueskyPostRef(lead.url)
+  if (!ref || ref.actor.startsWith("did:")) return lead
+  const did = await resolveBlueskyHandle(ref.actor)
+  return did ? (leadTo(blueskyLink({ ...ref, actor: did })) ?? lead) : lead
+}
+
 /**
  * Keeps posts for `modelId`. A user's media posts skip Jev and the like minimum; an agent's are
  * judged like a search would judge them. Text-only posts always require screening.
@@ -70,13 +78,9 @@ export async function submit(
   const filed = model.makes ?? options.category
   if (!screen && !filed) throw new Error(`Give a category for "${modelId}", which makes no media`)
   const leads = links.flatMap((link) => leadTo(link) ?? [])
-  // A Bluesky post linked by handle and by DID is one post, so it's screened and counted once,
-  // by its DID link: a DID names the account for good, a handle may be one it no longer uses.
-  const byPost = new Map<string, Lead>()
-  for (const lead of leads) {
-    const held = byPost.get(lead.id)
-    if (!held?.url.includes("/profile/did:")) byPost.set(lead.id, lead)
-  }
+  const unique = new Map(leads.map((lead) => [lead.id, lead]))
+  const resolved = await Promise.all([...unique.values()].map(resolveLead))
+  const byPost = new Map(resolved.map((lead) => [lead.id, lead]))
 
   const intake = await openIntake("submitted", releases, now, screen ? undefined : filed)
   intake.offer([...byPost.values()], model)
@@ -92,7 +96,9 @@ export type BlockTarget = { post?: string; author?: string }
 
 /** Hides a post or every post by an author, or shows them again with `blocked` false. */
 export async function setBlocked(target: BlockTarget, blocked: boolean) {
-  const post = target.post == null ? null : (leadTo(target.post)?.id ?? null)
+  const lead = target.post == null ? null : leadTo(target.post)
+  const post = lead ? (await resolveLead(lead)).id : null
+  const legacy = lead && blueskyPostRef(lead.url)?.rkey
   if (target.post != null && post == null) throw new Error(`Not a post id or link: ${target.post}`)
   const author = target.author?.trim().replace(/^@/, "").toLowerCase() || null
   if (!post && !author) throw new Error("Give a post or an author")
@@ -101,6 +107,7 @@ export async function setBlocked(target: BlockTarget, blocked: boolean) {
 
   const keys = [
     ...(post ? [{ kind: "post", key: post }] : []),
+    ...(!blocked && legacy ? [{ kind: "post", key: legacy }] : []),
     ...[author, did].flatMap((key) => (key ? [{ kind: "author", key: key.toLowerCase() }] : [])),
   ]
   const connection = await requireCopied()
@@ -135,7 +142,7 @@ export async function refilePosts(releases: Releases) {
           db
             .update(posts)
             .set({ model: now.id, modelName: now.name })
-            .where(eq(posts.model, filed.id)),
+            .where(and(eq(posts.model, filed.id), eq(posts.modelName, filed.name))),
         ]
       : []
   })

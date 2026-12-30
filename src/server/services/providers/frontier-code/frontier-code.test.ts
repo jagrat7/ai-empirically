@@ -116,9 +116,13 @@ describe("FrontierCode feed", () => {
       const runs = published.flatMap((entry) =>
         entry.efforts.map(([effort, measured]) => ({ entry, effort, measured })),
       )
-      const valid = runs.filter(
-        (run) => run.measured.kind === "measured" && run.entry.harness != null,
-      )
+      const dropped: string[] = []
+      const valid = runs.flatMap(({ entry, effort, measured }) => {
+        if (measured.kind === "measured" && entry.harness)
+          return [{ entry, effort, measured, harness: entry.harness }]
+        dropped.push(`${entry.model[0]} / ${effort[0]}`)
+        return []
+      })
       const unlisted = published.filter((entry) => entry.efforts.length === 0)
       if (valid.length === 0) {
         expect(() => parseFrontierCodeFeed(feed(published))).toThrow(/no parseable rows/)
@@ -127,22 +131,19 @@ describe("FrontierCode feed", () => {
       const payload = parseFrontierCodeFeed(feed(published))
 
       expect(payload.dropped.map((row) => row.id)).toEqual([
-        ...runs
-          .filter((run) => !valid.includes(run))
-          .map((run) => `${run.entry.model[0]} / ${run.effort[0]}`),
+        ...dropped,
         ...unlisted.map((entry) => entry.model[0]),
       ])
       const rows = new FrontierCodeProvider().toMetricRows(payload)
       expect(rows).toHaveLength(valid.length)
       rows.forEach((row, index) => {
-        const { entry, effort, measured } = valid[index]
-        if (measured.kind !== "measured") throw new Error("unreachable")
+        const { entry, effort, measured, harness } = valid[index]
         expect(row).toMatchObject({
           sourceModelId: entry.model[1],
           rawId: `${entry.model[0]} / ${effort[0]}`,
           mode: effort[1],
           level: effort[2],
-          configuration: `${entry.harness![1]} · FrontierCode 2.0`,
+          configuration: `${harness[1]} · FrontierCode 2.0`,
           metrics: {
             score: expect.closeTo(measured.score / 100),
             costPerTask: measured.cost,

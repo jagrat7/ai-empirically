@@ -3,7 +3,7 @@ import type { ReasoningMode } from "../provider.types"
 import { INSTRUCT_WORDS, isKnownLevel, normalizeLevel, trailingDateLength } from "../utils"
 
 /** Levels named in an AA display name: `(high)` and `(…, High Effort)`. Other tokens say nothing. */
-function levelFromToken(token: string) {
+export function levelFromToken(token: string) {
   const normalized = normalizeLevel(token)
   if (isKnownLevel(normalized)) return normalized
 
@@ -83,7 +83,7 @@ export function parseArtificialAnalysisEffort(slug: string, name: string) {
   const dateLength = trailingDateLength(words)
 
   // Markers can sit before a trailing date: `gemini-2-5-flash-reasoning-04-2025`.
-  if (dateLength > 0 && words.length > dateLength + 1) {
+  if (dateLength > 0) {
     const head = peelMarkers(words.slice(0, -dateLength), fromName.level)
     words = [...head.words, ...words.slice(-dateLength)]
     slugMode ??= head.mode
@@ -122,7 +122,8 @@ export function namelessEffort(
 
   for (const level of levelWords.toReversed()) {
     const stated = parseArtificialAnalysisEffort(slug, `(${level})`)
-    if (leveledIds.has(stated.sourceModelId)) return stated
+    if (stated.sourceModelId !== parsed.sourceModelId && leveledIds.has(stated.sourceModelId))
+      return stated
   }
 
   return parsed

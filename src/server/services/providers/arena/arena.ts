@@ -70,7 +70,7 @@ function qualifier(word: string): Qualifier {
 function parseArenaName(name: string) {
   const match = /^(.+?)\s*\(([^()]*)\)$/.exec(name)
   const head = match?.[1] ?? name
-  const last = /[-\s]([^-\s]+)$/.exec(head)
+  const last = /[-\s]((?:non-)?(?:thinking|reasoning))$/i.exec(head)
   const trailing = last ? qualifier(last[1]) : null
   const trailingMode = trailing?.kind === "mode" ? trailing : null
   // Other sources spell `Command R+` as `command-r-plus`.

@@ -4,7 +4,7 @@ import { env } from "#/env"
 
 import { designArenaModel } from "../design-arena/design-arena"
 import { MetricProvider } from "../metric-provider"
-import { describeMetrics, fetchOk, parseRows } from "../utils"
+import { describeMetrics, fetchOk, lookupName, parseRows } from "../utils"
 import type {
   MetricReaders,
   MetricRow,
@@ -77,7 +77,7 @@ export const AA_TEXT_TO_SPEECH: ArtificialAnalysisArena = {
   // "Sonic 3.6" is Cartesia Sonic 3.6 elsewhere, and every Gemini here is its TTS model, not the
   // chat model "Gemini 2.5 Pro" names on its own.
   rename: (name, lab) => {
-    const prefix = lab ? SPEECH_LABS_IN_NAMES[lab] : undefined
+    const prefix = lab == null ? undefined : lookupName(SPEECH_LABS_IN_NAMES, lab)
     const named = prefix && !name.startsWith(prefix) ? `${prefix} ${name}` : name
     return /^Gemini\b/.test(named) && !/\bTTS\b/.test(named) ? `${named} TTS` : named
   },
@@ -150,7 +150,7 @@ function arenaModel(displayName: string) {
 
 function creator(name: string | null) {
   if (!name || HOSTS.has(name)) return null
-  return CREATORS[name] ?? name
+  return lookupName(CREATORS, name) ?? name
 }
 
 export class ArtificialAnalysisArenaProvider

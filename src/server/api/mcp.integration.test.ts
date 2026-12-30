@@ -6,10 +6,9 @@ import { z } from "zod"
 
 import { CATEGORY_GRAPHS, type CategoryGraph } from "#/ui/lib/category-graphs"
 import { categoryGraphModels } from "#/ui/lib/graph-state"
-import { SOURCE_STAMPS_KEY } from "#/packages/contracts"
 
-import { MemoryStore, SourceCache, useSourceCache } from "../services/cache/cache"
-import { fixtures } from "../services/model-aggregator/fixture-inputs"
+import { SourceCache, useSourceCache } from "../services/cache/cache"
+import { seededStore, start } from "../services/model-aggregator/fixture-service"
 
 import { ProvidersService } from "../services/providers"
 import { handleMcp } from "./mcp"
@@ -34,22 +33,9 @@ async function connect() {
 const toolAnswer = z.object({ content: z.tuple([z.object({ text: z.string() })]) })
 const text = (result: unknown) => toolAnswer.parse(result).content[0].text
 
-const payloads = [
-  ...Object.values(ProvidersService.metricSources).map((source) => ({
-    key: source.cacheKey,
-    value: fixtures[source.name],
-  })),
-  { key: ProvidersService.catalog.cacheKey, value: fixtures.modelsDev },
-]
-/** The earliest fixture's fetch time, so no copy is stale and nothing reaches for the network. */
-const start = Math.min(...payloads.map(({ value }) => Date.parse(value.fetchedAt)))
-
 beforeAll(async () => {
   vi.stubGlobal("fetch", async () => Response.error())
-  const store = new MemoryStore()
-  for (const { key, value } of payloads) {
-    await store.setWithHashField(key, value, SOURCE_STAMPS_KEY, key, value.fetchedAt)
-  }
+  const store = await seededStore({ now: start })
   useSourceCache(new SourceCache(store, () => start))
 })
 

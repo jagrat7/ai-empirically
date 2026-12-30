@@ -170,13 +170,16 @@ describe("buildPlotData", () => {
       const data = buildPlotData(models, XY)
 
       for (const series of data.series) {
-        const { model, displayName, configuration } = series.points[0].model
+        const { model, displayName, harness, configuration } = series.points[0].model
         const twins = data.series.filter(
           (other) => other.points[0].model.displayName === displayName,
         )
 
-        expect(series.key).toBe(configuration ? `${model}/${configuration}` : model)
-        for (const point of series.points) expect(point.model.configuration).toBe(configuration)
+        for (const point of series.points) {
+          expect(point.model.model).toBe(model)
+          expect(point.model.harness).toBe(harness)
+          expect(point.model.configuration).toBe(configuration)
+        }
         expect(series.label).toBe(
           configuration && twins.length > 1 ? `${displayName} (${configuration})` : displayName,
         )

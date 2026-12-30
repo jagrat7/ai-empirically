@@ -218,7 +218,7 @@ function scaledCanvas(width: number, height: number, scale: number) {
  * Focus rings and guides are left out, as the library's own exporter does. The chart is
  * the one under `host` unless another mounted copy is given.
  */
-export async function standaloneChartSvg(
+async function standaloneChartSvg(
   host: Element,
   scale: number,
   svg = host.querySelector<SVGSVGElement>("svg.ts-chart"),
@@ -430,15 +430,11 @@ const CARD_PADDING = 32
 const TITLE_SIZE = 24
 const HEADER_GAP = 20
 
-export type ShareCardText = {
-  title: string
-}
-
 /**
  * The plot framed for sharing: its title above, on the page's own
  * background so the image matches what the reader was looking at.
  */
-export async function shareCardBlob(plot: PlotImage, text: ShareCardText, scale: number) {
+export async function shareCardBlob(plot: PlotImage, title: string, scale: number) {
   await document.fonts.ready
 
   const width = Math.round(plot.width + CARD_PADDING * 2)
@@ -454,7 +450,7 @@ export async function shareCardBlob(plot: PlotImage, text: ShareCardText, scale:
 
   context.font = `600 ${TITLE_SIZE}px ${fontFamily}`
   context.fillStyle = resolveCssColor("var(--foreground)", "#1a1a1a")
-  context.fillText(fitText(context, text.title, textWidth), CARD_PADDING, CARD_PADDING)
+  context.fillText(fitText(context, title, textWidth), CARD_PADDING, CARD_PADDING)
 
   context.drawImage(plot.image, CARD_PADDING, top, plot.width, plot.height)
 

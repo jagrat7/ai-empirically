@@ -13,7 +13,7 @@ import { sourceCacheKey } from "#/packages/contracts"
 
 const optionalNumber = z
   .number()
-  .finite()
+
   .nonnegative()
   .nullish()
   .transform((value) => value ?? null)
@@ -48,7 +48,7 @@ const rowSchema = z.object({
       .transform((value) => value ?? null),
   }),
   metrics: z.object({
-    accuracy: z.number().finite().min(0).max(100),
+    accuracy: z.number().min(0).max(100),
     n_trials: optionalNumber,
     tasks: optionalNumber,
     total_cost_usd: optionalNumber,
@@ -163,9 +163,7 @@ export class HarborProvider
 
   private trials(row: HarborRow) {
     const count = row.metrics[this.leaderboard.trialField]
-    return count != null && Number.isInteger(count) && count > 0 && count === row.n_trials
-      ? count
-      : null
+    return count === row.n_trials ? count : null
   }
 
   private partialCost(row: HarborRow) {

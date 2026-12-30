@@ -90,3 +90,24 @@ describe("the theme", () => {
     },
   )
 })
+
+it("stops following system theme when the last control unmounts", () => {
+  const lists: FakeMedia[] = []
+  let systemDark = false
+  Object.assign(window, {
+    matchMedia: () => {
+      const list = new FakeMedia()
+      list.matches = systemDark
+      lists.push(list)
+      return list
+    },
+  })
+  const { unmount } = render(<ThemeSwitch />)
+  const subscribed = lists[0]
+
+  unmount()
+  systemDark = true
+  act(() => subscribed.prefer("dark"))
+
+  expect(document.documentElement.classList.contains("dark")).toBe(false)
+})

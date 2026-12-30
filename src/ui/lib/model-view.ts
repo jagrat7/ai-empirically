@@ -25,6 +25,7 @@ export type Model = Record<MetricKey, number | null> & {
   logoUrl: string | null
   mode: ReasoningMode
   level: string
+  harness?: string
   configuration?: string
   /** Published effort label; unreported reasoning settings are stated explicitly. */
   effort: string
@@ -252,6 +253,7 @@ function toModel(
     logoUrl: entry.vendor == null ? null : (logos[entry.vendor] ?? null),
     mode: variant.mode,
     level: variant.level,
+    ...(variant.harness ? { harness: variant.harness } : {}),
     ...(variant.configuration ? { configuration: variant.configuration } : {}),
     effort: effortLabel(variant.mode, variant.level),
     effortOrder: variant.effortOrder,

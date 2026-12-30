@@ -16,7 +16,7 @@ const X_TIMEOUT_MS = 10_000
 const FIRECRAWL_URL = "https://api.firecrawl.dev/v2/search"
 const POST_ID = /^\d{5,25}$/
 const POST_LINK =
-  /^(?:https?:\/\/)?(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d{5,25})(?!\d)/
+  /^(?:https?:\/\/)?(?:www\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d{5,25})(?=[/?#]|$)/
 
 const sizeSchema = { width: z.number().positive(), height: z.number().positive() }
 const altSchema = z.string().trim().nullish()
@@ -125,12 +125,18 @@ async function loadPost(id: string): Promise<XPost> {
 }
 
 /** The JPEG or PNG resizes X serves an image at, each with the longest side it fits in. */
+function resize(previewUrl: string, name: string) {
+  const url = new URL(previewUrl)
+  url.searchParams.set("name", name)
+  return url.href
+}
+
 function sizes(previewUrl: string): ReadonlyArray<readonly [string, number]> {
   if (!previewUrl.startsWith("https://pbs.twimg.com/")) return [[previewUrl, Infinity]]
   return [
-    [`${previewUrl}?name=small`, 680],
-    [`${previewUrl}?name=medium`, 1200],
-    [`${previewUrl}?name=large`, 2048],
+    [resize(previewUrl, "small"), 680],
+    [resize(previewUrl, "medium"), 1200],
+    [resize(previewUrl, "large"), 2048],
   ]
 }
 

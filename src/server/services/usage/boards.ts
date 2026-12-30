@@ -17,14 +17,6 @@ export function meanOn(series: Series, days: ReadonlyArray<number>) {
   return values.length === 0 ? null : values.reduce((sum, value) => sum + value, 0) / values.length
 }
 
-/** The last `USAGE_WINDOW_DAYS` days of the board that have data, by index. */
-export function recentDays(board: Pick<UsageBoard, "days" | "rows">) {
-  return daysWithData(
-    board.rows.map((row) => row.series),
-    board.days.length,
-  ).slice(-USAGE_WINDOW_DAYS)
-}
-
 /**
  * How the row moved: on a daily board the last `USAGE_WINDOW_DAYS` days with data against as
  * many before them, on a weekly one the last week with data against the one before. A model

@@ -14,8 +14,8 @@ export function taggedJson(request: Request, tag: string, value: () => unknown) 
 
 /** A browser can send several tags, and compression on the way out can weaken ours to W/"…". */
 function matchesETag(header: string | null, etag: string) {
-  return (
-    header != null &&
-    header.split(",").some((candidate) => candidate.trim().replace(/^W\//, "") === etag)
-  )
+  if (header == null) return false
+  if (header.trim() === "*") return true
+
+  return header.split(",").some((candidate) => candidate.trim().replace(/^W\//, "") === etag)
 }

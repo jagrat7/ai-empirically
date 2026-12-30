@@ -1,9 +1,9 @@
 import { desc, eq, inArray, isNotNull, lt, notInArray, sql } from "drizzle-orm"
 
-import { DAY_MS, FILTERS_VERSION, MAX_RUNS, MAX_SEEN } from "#/packages/contracts"
+import { CHANGE_RECORDS, DAY_MS, FILTERS_VERSION, MAX_RUNS, MAX_SEEN } from "#/packages/contracts"
 
 import { requireDatabase, type Database } from "../db/client"
-import { discoveryRuns, seenPosts } from "../db/schema"
+import { discoveryRuns, posts, revisions, seenPosts } from "../db/schema"
 import { judge, showsOutputOf, type Drop, type Evidence } from "./judge"
 import { knownDate, type Entry } from "./releases"
 
@@ -53,6 +53,7 @@ export function recordSeen(db: Database, seen: ReadonlyArray<Seen>, at: string) 
             .values(rows)
             .onConflictDoUpdate({
               target: seenPosts.id,
+              setWhere: sql`${seenPosts.ruling} is distinct from 'kept' or ${seenPosts.filters} < ${FILTERS_VERSION}`,
               set: {
                 filters: FILTERS_VERSION,
                 ruling: saved(seenPosts.ruling),
@@ -70,17 +71,57 @@ export function recordSeen(db: Database, seen: ReadonlyArray<Seen>, at: string) 
 /** Saves a run, forgetting the oldest over the limit. */
 export function recordRun(
   db: Database,
-  run: Omit<typeof discoveryRuns.$inferInsert, "trending"> & {
-    trending: ReadonlyArray<Coverage & Dates>
+  run: Omit<typeof discoveryRuns.$inferInsert, "accepted" | "trending"> & {
+    trending: ReadonlyArray<Omit<Coverage, "kept"> & Dates & { modelId: string }>
   },
+  rows: Array<typeof posts.$inferInsert>,
 ) {
+  const fields = { id: posts.id, model: posts.model }
+  const inserted = db.$with("inserted_example_posts").as(
+    rows.length > 0
+      ? db.insert(posts).values(rows).onConflictDoNothing().returning(fields)
+      : db
+          .select(fields)
+          .from(posts)
+          .where(sql`false`),
+  )
+  const savedRun = db.$with("saved_discovery_run").as(
+    db
+      .insert(discoveryRuns)
+      .values({
+        ...run,
+        accepted: sql`(select count(*) from ${inserted})`,
+        trending: sql`(
+          select coalesce(jsonb_agg(
+            (entry - 'modelId') || jsonb_build_object('kept', (
+              select count(*) from ${inserted} where model = entry->>'modelId'
+            )) order by ordinality
+          ), '[]'::jsonb)
+          from jsonb_array_elements(${JSON.stringify(run.trending)}::jsonb) with ordinality as covered(entry, ordinality)
+        )`,
+      })
+      .returning({ id: discoveryRuns.id }),
+  )
+  const revision = db.$with("updated_examples_revision").as(
+    db
+      .update(revisions)
+      .set({ revision: sql`${revisions.revision} + 1` })
+      .where(
+        sql`${revisions.record} = ${CHANGE_RECORDS.examples} and exists (select 1 from ${inserted})`,
+      )
+      .returning({ revision: revisions.revision }),
+  )
+
   const latest = db
     .select({ id: discoveryRuns.id })
     .from(discoveryRuns)
     .orderBy(desc(discoveryRuns.id))
     .limit(MAX_RUNS)
   return [
-    db.insert(discoveryRuns).values(run),
+    db
+      .with(inserted, savedRun, revision)
+      .select({ id: inserted.id, model: inserted.model })
+      .from(inserted),
     db.delete(discoveryRuns).where(notInArray(discoveryRuns.id, latest)),
   ] as const
 }

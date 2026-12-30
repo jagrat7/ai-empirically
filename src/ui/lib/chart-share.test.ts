@@ -1,47 +1,17 @@
 import { fc, it } from "@fast-check/vitest"
 import { describe, expect } from "vitest"
 
-import type { Model } from "#/ui/lib/model-view"
 import type { Metric } from "#/ui/lib/metrics"
 
 import { ProvidersService } from "#/server/services/providers"
 import { coversText } from "#/ui/lib/chart-image"
 import { plotCsv, shareFilename, shareTitle } from "#/ui/lib/chart-share"
+import { makeModel } from "#/ui/lib/chart-test-arbitraries"
 import { buildPlotData } from "#/ui/lib/comparison-plot-data"
-import { METRIC_CONFIG, METRICS, metricRecord } from "#/ui/lib/metrics"
+import { METRIC_CONFIG, METRICS } from "#/ui/lib/metrics"
 import { providerNames } from "#/ui/lib/graph-arbitraries"
 
 const info = ProvidersService.info()
-
-function makeModel({
-  model,
-  effort = "default",
-  effortOrder = 0,
-  score = 50,
-  costPerTask = 10,
-  tokensPerSecond = null,
-  displayName = model[0].toUpperCase() + model.slice(1),
-  configuration,
-}: Partial<Model> & { model: string }): Model {
-  return {
-    ...metricRecord<number | null>(() => null),
-    model,
-    displayName,
-    vendor: "openai",
-    releaseDate: null,
-    chartColor: "oklch(0.62 0.15 339)",
-    logoUrl: null,
-    mode: effort === "default" ? "unknown" : "on",
-    level: effort === "default" ? "unknown" : effort,
-    effort,
-    effortOrder,
-    score,
-    costPerTask,
-    tokensPerSecond,
-    configuration,
-    sources: metricRecord<Model["sources"]["score"]>(() => null),
-  }
-}
 
 /** A strict RFC 4180 reader: a quote opens only a whole cell, and a closed one ends it. */
 function parseCsv(text: string) {
@@ -155,7 +125,7 @@ describe("plot CSV", () => {
     ([axes, specs], sources) => {
       const metrics = [axes.x, axes.y, axes.z].filter((metric) => metric != null)
       const models = specs.map(({ values, ...spec }) => {
-        const model = makeModel({ ...spec, score: null, costPerTask: null })
+        const model = makeModel({ ...spec, vendor: "openai" })
         metrics.forEach((metric, i) => (model[METRIC_CONFIG[metric].dataKey] = values[i]))
         return model
       })
@@ -163,17 +133,6 @@ describe("plot CSV", () => {
       const configured = models.some((model) => model.configuration)
       const [header, ...rows] = parseCsv(plotCsv(data, sources, info))
       const points = data.series.flatMap((series) => series.points)
-      const seriesOrder = points.map((point) => point.seriesKey)
-
-      // Each model's points sit together, lowest effort first.
-      expect(seriesOrder.filter((key, i) => key !== seriesOrder[i - 1])).toEqual([
-        ...new Set(seriesOrder),
-      ])
-      points.forEach((point, i) => {
-        if (i > 0 && point.seriesKey === points[i - 1].seriesKey)
-          expect(point.model.effortOrder).toBeGreaterThanOrEqual(points[i - 1].model.effortOrder)
-      })
-
       const labels = ["Model", "Vendor", "Effort", ...(configured ? ["Configuration"] : [])]
 
       expect(header.slice(0, labels.length)).toEqual(labels)

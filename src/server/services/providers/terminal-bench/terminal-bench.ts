@@ -55,15 +55,17 @@ export class TerminalBenchProvider extends HarborProvider {
         discover(await response.text(), [current, previous?.editions?.candidate]),
       )
       .catch(() => current)
+    const same = published.version === current.version && published.dataset === current.dataset
+    const latestRequest = read(published)
     const discovered = async () => {
-      const latest = await read(published)
+      const latest = await latestRequest
       const incumbent =
         published.version !== current.version
           ? await read(current).catch(() => previous)
           : undefined
       return selectEdition(this, initial, previous, published, latest, incumbent)
     }
-    return refreshServed(this, previous, discovered, () => read(current))
+    return refreshServed(this, previous, discovered, () => (same ? latestRequest : read(current)))
   }
 
   constructor() {

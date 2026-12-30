@@ -15,7 +15,7 @@ import { NARROW_CHART_WIDTH } from "#/ui/lib/plot-labels"
  * library announces this to assistive tech, so it carries the same identity (model,
  * effort, configuration) and the same units the card shows.
  */
-export function pointTooltipContent(
+function pointTooltipContent(
   point: PlotPoint,
   data: PlotData,
   sources: Record<"x" | "y", ProviderName | null>,

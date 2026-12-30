@@ -104,7 +104,7 @@ it.prop([
 
     expect(post).toMatchObject({
       source: "bluesky",
-      id: key,
+      id: `https://bsky.app/profile/${author}/post/${key}`,
       url: blueskyLink({ actor: author, rkey: key }),
       author: {
         name: displayName?.trim() || handle,

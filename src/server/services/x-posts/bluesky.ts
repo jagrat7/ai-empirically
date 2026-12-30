@@ -156,10 +156,11 @@ function readBody(
   const rkey = uri.split("/").at(-1) ?? ""
   const created = Date.parse(record.createdAt)
 
+  // A record key is unique only within its author's repository.
+  const url = blueskyLink({ actor: author.did, rkey })
   return {
-    id: rkey,
-    // The DID, unlike the handle, stays the same when the author changes handle.
-    url: blueskyLink({ actor: author.did, rkey }),
+    id: url,
+    url,
     author: {
       name: author.displayName?.trim() || author.handle,
       handle: author.handle,
@@ -206,10 +207,15 @@ async function playlistText(url: string) {
 
 /** A video view leaves out its length, so it's summed from the first stream's segments. */
 export async function playlistDurationMs(playlist: string) {
-  const streams = (await playlistText(playlist)).split("\n")
-  const stream = streams.map((line) => line.trim()).find((line) => line && !line.startsWith("#"))
-  if (!stream) return null
-  const segments = await playlistText(new URL(stream, playlist).href)
+  let segments = await playlistText(playlist)
+  if (!/^#EXTINF:/m.test(segments)) {
+    const stream = segments
+      .split("\n")
+      .map((line) => line.trim())
+      .find((line) => line && !line.startsWith("#"))
+    if (!stream) return null
+    segments = await playlistText(new URL(stream, playlist).href)
+  }
   const seconds = [...segments.matchAll(/^#EXTINF:([\d.]+)/gm)].reduce(
     (sum, [, length]) => sum + Number(length),
     0,
@@ -333,7 +339,7 @@ function lead(input: string): Lead | null {
   const ref = blueskyPostRef(input)
   if (!ref) return null
   return {
-    id: ref.rkey,
+    id: blueskyLink(ref),
     source: "bluesky",
     url: blueskyLink(ref),
     load: async () => candidate(await loadBlueskyPost(ref)),

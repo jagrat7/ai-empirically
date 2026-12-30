@@ -115,7 +115,7 @@ for (const source of ["deepswe", "terminalBench", "arcPrize"]) {
 // leaderboard's own unit. The focus model's row is added when it is not in the top rows.
 const fmt = {
   pct: (value) => `${value.toFixed(1)}%`,
-  usd: (value) => (value < 1 ? `$${value.toFixed(2)}` : `$${value.toFixed(2)}`),
+  usd: (value) => `$${value.toFixed(2)}`,
   rating: (value) => Math.round(value).toString(),
   hours: (value) => `${value.toFixed(1)} h`,
   minutes: (value) => `${Math.round(value / 60)} min`,

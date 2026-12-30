@@ -116,3 +116,14 @@ describe("Arena official dataset", () => {
     expect(() => parseArenaRecords(records)).toThrow("Arena latest split mixes publish dates")
   })
 })
+
+it.prop([
+  fc.constantFrom(" ", "-"),
+  fc.constantFrom("Non-Reasoning", "non-thinking", "NON-THINKING"),
+])("keeps negative suffixes out of the name and disables reasoning", (gap, suffix) => {
+  const payload = parseArenaRecords([record({ model_name: `Example${gap}${suffix}` })])
+  expect(new ArenaProvider().toMetricRows(payload)[0]).toMatchObject({
+    sourceModelId: "Example",
+    mode: "off",
+  })
+})

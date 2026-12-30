@@ -75,7 +75,6 @@ export function parseRows<TRow>(
   return payload
 }
 
-/** Calculates every metric in `readers` for one row. */
 export function readMetrics<TRow>(readers: MetricReaders<TRow>, row: TRow) {
   const values: MetricValues = {}
 
@@ -90,9 +89,21 @@ export function readMetrics<TRow>(readers: MetricReaders<TRow>, row: TRow) {
   return values
 }
 
-export const KNOWN_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const
+export const KNOWN_LEVELS: readonly string[] = ["minimal", "low", "medium", "high", "xhigh", "max"]
 
 const KNOWN_LEVEL_SET: ReadonlySet<string> = new Set(KNOWN_LEVELS)
+
+export function lookupName(names: Readonly<Record<string, string>>, key: string) {
+  return Object.hasOwn(names, key) ? names[key] : undefined
+}
+
+export function voteDetail(
+  label: string,
+  row: { votes: number; win_rate: number; rank?: number | null },
+) {
+  const rank = row.rank == null ? "" : ` · rank ${row.rank}`
+  return `${label} · ${row.votes.toLocaleString("en-US")} votes · ${Math.round(row.win_rate * 1000) / 10}% won${rank}`
+}
 
 /** Other spellings of a known level, after closing up: `Extra High` and `Med`. */
 const LEVEL_ALIASES: Readonly<Record<string, string>> = { extrahigh: "xhigh", med: "medium" }
@@ -100,7 +111,7 @@ const LEVEL_ALIASES: Readonly<Record<string, string>> = { extrahigh: "xhigh", me
 /** Lowercases and closes up a level word, so `Xhigh`, `x-high`, `Extra High`, and `xhigh` agree. */
 export function normalizeLevel(word: string) {
   const closed = word.toLowerCase().replaceAll(/[\s_-]+/g, "")
-  return LEVEL_ALIASES[closed] ?? closed
+  return lookupName(LEVEL_ALIASES, closed) ?? closed
 }
 
 export function isKnownLevel(level: string) {
@@ -122,20 +133,18 @@ export function reasoningFromEffort(
   effort: string | null | undefined,
   unstated: ReasoningMode = "unknown",
 ): { mode: ReasoningMode; level: string } {
-  if (effort == null || effort.trim() === "") return { mode: unstated, level: "unknown" }
-
-  const level = normalizeLevel(effort)
+  const level = normalizeLevel(effort ?? "")
+  if (!level) return { mode: unstated, level: "unknown" }
   return NON_REASONING_EFFORTS.has(level) ? NON_REASONING : { mode: "on", level }
 }
 
-const LEVEL_ORDER: ReadonlyArray<string> = KNOWN_LEVELS
 const MODE_ORDER: Record<ReasoningMode, number> = { off: 0, on: 1, unknown: 2 }
 
 /** A thinking-token budget standing in for an effort level, such as `16k`. */
 const BUDGET_LEVEL = /^(\d+)k$/
 
 /** One more than the highest level rank, so each mode's levels fill their own band. */
-const LEVEL_SPAN = LEVEL_ORDER.length + 3
+const LEVEL_SPAN = KNOWN_LEVELS.length + 3
 
 /**
  * Sort rank: non-reasoning first, then reasoning, then runs that don't say. Within a mode,
@@ -147,16 +156,16 @@ const LEVEL_SPAN = LEVEL_ORDER.length + 3
  * would put it after `max`.
  */
 export function effortOrder(mode: ReasoningMode, level: string) {
-  const known = LEVEL_ORDER.indexOf(level)
+  const known = KNOWN_LEVELS.indexOf(level)
   const budget = BUDGET_LEVEL.exec(level)
   const levelRank =
     known >= 0
       ? known
       : budget
-        ? LEVEL_ORDER.length + Number(budget[1]) / (Number(budget[1]) + 1000)
+        ? KNOWN_LEVELS.length + Number(budget[1]) / (Number(budget[1]) + 1000)
         : level === "unknown"
-          ? LEVEL_ORDER.length + 2
-          : LEVEL_ORDER.length + 1
+          ? KNOWN_LEVELS.length + 2
+          : KNOWN_LEVELS.length + 1
 
   return MODE_ORDER[mode] * LEVEL_SPAN + levelRank
 }

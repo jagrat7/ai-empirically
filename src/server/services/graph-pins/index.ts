@@ -3,8 +3,9 @@ import { z } from "zod"
 
 import { CHANGE_RECORDS, GRAPH_PINS_KEY, PINS_RESTORE_RETRY_MS } from "#/packages/contracts"
 
-import { sharedSourceCache, StoreUnreachableError } from "../cache/cache"
-import { database } from "../db/client"
+import { runInBackground } from "../background"
+import { sharedSourceCache, type SourceCache, StoreUnreachableError } from "../cache/cache"
+import { database, type Connection } from "../db/client"
 import { bumpRevision } from "../db/revisions"
 import { graphPins } from "../db/schema"
 
@@ -17,6 +18,7 @@ let restoreRetryAt = 0
 /** One restore at a time, however many requests find the marker missing together. */
 let restoring: Promise<string | null> | undefined
 let latest: { marker: string | null; pins: GraphPins } | undefined
+const pinRepairs = new Set<string>()
 
 /** A tab whose pins this build can't read keeps the pins in code; the other tabs are unaffected. */
 function parseTabPins(raw: unknown) {
@@ -45,9 +47,11 @@ async function readStored(): Promise<GraphPins> {
 }
 
 /** Saves the pins in Neon first, so Redis never holds pins Neon would lose. */
-async function saveToDatabase(tab: string, models: ReadonlyArray<string> | null) {
-  const connection = database()
-  if (!connection) return
+async function saveToDatabase(
+  connection: Connection,
+  tab: string,
+  models: ReadonlyArray<string> | null,
+) {
   const { db } = connection
   await connection.atomic([
     models == null
@@ -58,6 +62,43 @@ async function saveToDatabase(tab: string, models: ReadonlyArray<string> | null)
           .onConflictDoUpdate({ target: graphPins.tab, set: { models: [...models] } }),
     bumpRevision(db, CHANGE_RECORDS.graphPins),
   ])
+}
+
+async function publishTab(cache: SourceCache, tab: string, value: string | null) {
+  await cache.writeSharedHashField(GRAPH_PINS_KEY, tab, value)
+  return cache.markChanged(CHANGE_RECORDS.graphPins)
+}
+
+async function readDatabaseTab({ db }: Connection, tab: string) {
+  const [row] = await db
+    .select({ models: graphPins.models })
+    .from(graphPins)
+    .where(eq(graphPins.tab, tab))
+  return row ? JSON.stringify(row.models) : null
+}
+
+/** Repairs a committed write even if the server that made it receives no more requests. */
+function retryPublish(connection: Connection, cache: SourceCache, tab: string) {
+  if (pinRepairs.has(tab)) return
+  pinRepairs.add(tab)
+
+  const timer = setTimeout(() => {
+    pinRepairs.delete(tab)
+    runInBackground(
+      (async () => {
+        try {
+          const value = await readDatabaseTab(connection, tab)
+          await publishTab(cache, tab, value)
+          // Another writer may have committed while the repair was in flight.
+          if ((await readDatabaseTab(connection, tab)) === value) return
+        } catch (error) {
+          console.warn("[graph-pins] couldn't repair the shared pins:", error)
+        }
+        retryPublish(connection, cache, tab)
+      })(),
+    )
+  }, PINS_RESTORE_RETRY_MS)
+  timer.unref()
 }
 
 /**
@@ -112,14 +153,17 @@ export const GraphPinsService = {
 
   /** Replaces one tab's pins; null hands the tab back to the pins in code. Answers what's stored. */
   async set(tab: string, models: ReadonlyArray<string> | null) {
-    await saveToDatabase(tab, models)
+    const connection = database()
+    if (connection) await saveToDatabase(connection, tab, models)
     const cache = sharedSourceCache()
-    await cache.writeSharedHashField(
-      GRAPH_PINS_KEY,
-      tab,
-      models == null ? null : JSON.stringify(models),
-    )
-    latest = { marker: await cache.markChanged(CHANGE_RECORDS.graphPins), pins: await readStored() }
+    let marker
+    try {
+      marker = await publishTab(cache, tab, models == null ? null : JSON.stringify(models))
+    } catch (error) {
+      if (connection) retryPublish(connection, cache, tab)
+      throw error
+    }
+    latest = { marker, pins: await readStored() }
 
     return latest.pins
   },

@@ -43,8 +43,10 @@ export function blocklist(lists: BlockLists) {
   return {
     posts,
     hasAuthor,
-    hides: (post: Pick<KeptPost, "id" | "authorKey" | "authorHandle">) =>
+    hides: (post: Pick<KeptPost, "id" | "url" | "authorKey" | "authorHandle">) =>
       posts.has(post.id) ||
+      posts.has(post.url) ||
+      (post.url.startsWith("https://bsky.app/") && posts.has(post.url.split("/").at(-1) ?? "")) ||
       hasAuthor(post.authorKey) ||
       (post.authorHandle != null && hasAuthor(post.authorHandle)),
   }
