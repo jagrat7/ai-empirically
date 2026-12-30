@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, vi } from "vitest"
 import type { Model } from "#/ui/lib/model-view"
 
 import { ProvidersService } from "#/server/services/providers"
+import { makeModel as makeChartModel } from "#/ui/lib/chart-test-arbitraries"
 import { ComparisonChart } from "#/ui/components/comparison-chart"
 import { CHART_TOOLTIP_CARD_CLASS, CHART_TOOLTIP_WIDTH } from "#/ui/lib/chart-styles"
 import { metricRecord } from "#/ui/lib/metrics"
@@ -42,33 +43,22 @@ function ChartWithView({
 
 function makeModel({
   model,
-  effort = "default",
-  effortOrder = 0,
   score = 50,
   costPerTask = 10,
-  configuration,
+  ...rest
 }: Partial<Model> & { model: string }): Model {
-  return {
-    ...metricRecord<number | null>(() => null),
+  return makeChartModel({
+    ...rest,
     model,
     displayName: model[0].toUpperCase() + model.slice(1),
-    vendor: model,
-    releaseDate: null,
-    chartColor: "oklch(0.62 0.15 339)",
-    logoUrl: null,
-    mode: effort === "default" ? "unknown" : "on",
-    level: effort === "default" ? "unknown" : effort,
-    effort,
-    effortOrder,
     score,
     costPerTask,
-    configuration,
     sources: {
       ...metricRecord<Model["sources"]["score"]>(() => null),
       score: "terminalBench",
       costPerTask: "terminalBench",
     },
-  }
+  })
 }
 
 const models = [
@@ -143,8 +133,8 @@ function marker(container: HTMLElement, id: string) {
   return node!
 }
 
-/** A marker's or label's model, from its key: `model-runs-3:alpha-on-high` is alpha's. */
-const modelOf = (node: Element) => node.getAttribute("data-ts-key")!.split(":")[1].split("-")[0]
+/** A marker or label key starts with its mark and model. */
+const modelOf = (node: Element) => node.getAttribute("data-ts-key")!.split(":")[1].split("/")[0]
 
 const opacityOf = (node: Element) => Number(node.getAttribute("opacity") ?? 1)
 
@@ -317,7 +307,8 @@ describe("stacked runs", () => {
     const logoUrl = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'/%3E"
     const { container } = renderChart(priced.map((model) => ({ ...model, logoUrl })))
     const svg = container.querySelector<SVGSVGElement>("svg.ts-chart")!
-    const logo = (model: string) => container.querySelector(`[data-ts-key$=":${model}:logo"]`)
+    const logo = (model: string) =>
+      container.querySelector(`[data-ts-key^="effort-bars-0:${model}/"][data-ts-key$=":logo"]`)
     const opacity = (model: string) => Number(logo(model)?.getAttribute("opacity") ?? 1)
 
     expect(logo("alpha")).not.toBeNull()

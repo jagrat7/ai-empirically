@@ -1,5 +1,5 @@
 /** Minor squares per major interval, as on graph paper ruled in fifths. */
-export const RULING_SUBDIVISIONS = 4
+const RULING_SUBDIVISIONS = 4
 /** More rulings than this across one span means the ticks are too close to subdivide. */
 const RULING_LIMIT = 400
 const EDGE = 1e-6
@@ -14,23 +14,22 @@ export function minorRulings(
   ticks: ReadonlyArray<number>,
   low: number,
   high: number,
-  subdivisions = RULING_SUBDIVISIONS,
 ): Array<number> {
   const majors = [...new Set(ticks.filter(Number.isFinite))].toSorted((a, b) => a - b)
 
-  if (majors.length < 2 || subdivisions < 2) return []
+  if (majors.length < 2) return []
 
   const inside = (position: number) => position > low + EDGE && position < high - EDGE
   const rulings: Array<number> = []
-  const firstStep = (majors[1] - majors[0]) / subdivisions
-  const lastStep = (majors[majors.length - 1] - majors[majors.length - 2]) / subdivisions
+  const firstStep = (majors[1] - majors[0]) / RULING_SUBDIVISIONS
+  const lastStep = (majors[majors.length - 1] - majors[majors.length - 2]) / RULING_SUBDIVISIONS
 
   if ((high - low) / Math.min(firstStep, lastStep) > RULING_LIMIT) return []
 
   for (let index = 0; index < majors.length - 1; index += 1) {
-    const step = (majors[index + 1] - majors[index]) / subdivisions
+    const step = (majors[index + 1] - majors[index]) / RULING_SUBDIVISIONS
 
-    for (let square = 1; square < subdivisions; square += 1) {
+    for (let square = 1; square < RULING_SUBDIVISIONS; square += 1) {
       const position = majors[index] + square * step
 
       if (inside(position)) rulings.push(position)

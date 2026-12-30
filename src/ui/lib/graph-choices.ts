@@ -2,10 +2,10 @@ import type { CategoryKey } from "#/ui/lib/category-graphs"
 import type { ChartView } from "#/ui/lib/chart-views"
 import type { Metric } from "#/ui/lib/metrics"
 
-import { CATEGORY_GRAPHS } from "#/ui/lib/category-graphs"
+import { isCategoryKey } from "#/ui/lib/category-graphs"
 import { isChartView } from "#/ui/lib/chart-views"
 import { createCookieStore, parseJsonCookie } from "#/ui/lib/cookie-store"
-import { METRICS } from "#/ui/lib/metrics"
+import { isMetric } from "#/ui/lib/metrics"
 import { GRAPH_CHOICES_COOKIE } from "#/packages/contracts"
 
 /**
@@ -20,14 +20,6 @@ export type GraphChoices = {
 }
 
 export type SavedGraphChoices = Partial<Record<CategoryKey, GraphChoices>>
-
-function isCategoryKey(value: string): value is CategoryKey {
-  return CATEGORY_GRAPHS.some((graph) => graph.key === value)
-}
-
-function isMetric(value: string): value is Metric {
-  return METRICS.some((metric) => metric === value)
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value)

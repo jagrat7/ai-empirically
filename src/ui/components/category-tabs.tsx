@@ -22,12 +22,7 @@ import type { CategoryKey } from "#/ui/lib/category-graphs"
 
 import { SHIFT_HINT_DISMISSED_STORAGE_KEY } from "#/packages/contracts"
 import { buttonVariants } from "#/ui/components/ui/button"
-import {
-  CATEGORY_GRAPHS,
-  categoryGraphSearch,
-  toggleCategory,
-  UPCOMING_CATEGORIES,
-} from "#/ui/lib/category-graphs"
+import { CATEGORY_GRAPHS, categoryGraphSearch, toggleCategory } from "#/ui/lib/category-graphs"
 import { useProvidersInfo } from "#/ui/lib/use-providers-info"
 import { cn } from "#/ui/lib/utils"
 
@@ -386,18 +381,6 @@ export function CategoryTabs({
             )
           },
         )}
-        {(only == null ? UPCOMING_CATEGORIES : []).map(({ key, label }) => (
-          <span
-            key={key}
-            aria-disabled="true"
-            className={cn(TAB_CLASS, "text-muted-foreground/60")}
-          >
-            <ChipContent category={key} label={label} />
-            <span className="border-border text-2xs rounded-sm border border-dashed px-1">
-              soon
-            </span>
-          </span>
-        ))}
       </nav>
       {hidden.before && <PageButton direction={-1} onPage={page} />}
       {hidden.after && <PageButton direction={1} onPage={page} />}

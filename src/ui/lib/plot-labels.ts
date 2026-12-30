@@ -470,10 +470,12 @@ export function placeSeriesLabels(
 
     for (const series of order) {
       const beside = spots.get(series.key) ?? []
-      const undisturbing = beside.filter(({ box }) => !overlaps(box, settledNames))
       const kept = settled?.get(series.key)
+      const candidates = settled
+        ? [...(kept ? [kept] : beside.filter(({ box }) => !overlaps(box, settledNames))), ...beside]
+        : beside
       const spot =
-        [...(kept ? [kept] : undisturbing), ...beside].find(({ box }) => !overlaps(box, names)) ??
+        candidates.find(({ box }) => !overlaps(box, names)) ??
         (settled && forced(series)
           ? leastCoveringSpot(series, positions, bounds, occupied, names, type)
           : undefined)

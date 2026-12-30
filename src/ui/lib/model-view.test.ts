@@ -51,6 +51,31 @@ describe("offeredVariants", () => {
     expect(offeredVariants(input, SPEED_BY_SCORE)).toEqual([])
   })
 
+  it.prop([fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 2, maxLength: 6 })])(
+    "plots separate harnesses with the same effort and configuration",
+    (harnesses) => {
+      const variant = snapshot.variants.terminalBench[0]
+      const input = {
+        ...snapshot,
+        variants: {
+          ...snapshot.variants,
+          terminalBench: harnesses.map((harness, index) => ({
+            ...variant,
+            harness,
+            metrics: { score: 20, costPerTask: index + 1 },
+          })),
+        },
+      }
+      const models = offeredVariants(input, COST_BY_SCORE)
+      const plot = buildPlotData(models, { x: "cost", y: "score" })
+
+      expect(plot.series.map((series) => series.points.map((point) => point.values.x))).toEqual(
+        harnesses.map((_, index) => [index + 1]),
+      )
+      expect([...plot.pointById.values()]).toEqual(plot.points)
+    },
+  )
+
   // Regression: 8880777, a variant missing a required measurement was still offered.
   it("excludes missing required measurements but leaves optional measurements unavailable", () => {
     const variant = snapshot.variants.terminalBench[0]
@@ -123,6 +148,7 @@ function sameVariant(row: Variant, model: Model) {
     row.entryId === model.model &&
     row.mode === model.mode &&
     row.level === model.level &&
+    row.harness === model.harness &&
     (row.configuration ?? undefined) === model.configuration
   )
 }
@@ -201,7 +227,7 @@ const refusing = fc
   })
 
 const variantKeyOf = (model: Model) =>
-  `${model.model}/${model.mode}/${model.level}/${model.configuration ?? ""}`
+  `${model.model}/${model.mode}/${model.level}/${model.harness ?? ""}/${model.configuration ?? ""}`
 
 function usable(row: Variant) {
   return !row.refused && row.configurationKnown !== false

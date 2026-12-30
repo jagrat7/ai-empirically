@@ -59,11 +59,8 @@ export const CATEGORY_GRAPHS = [
   { key: "speed", label: "Speed", category: "market", y: "speed", x: "price" },
 ] as const satisfies ReadonlyArray<CategoryGraph>
 
-/** Subjects with no benchmark registered yet, shown so a reader knows they are coming. */
-export const UPCOMING_CATEGORIES = [] as const
-
 /** Every subject the row shows, so each can be given its own mark. */
-export type CategoryKey = (typeof CATEGORY_GRAPHS | typeof UPCOMING_CATEGORIES)[number]["key"]
+export type CategoryKey = (typeof CATEGORY_GRAPHS)[number]["key"]
 
 /**
  * The axes a graph reads: the first of `candidates` that publishes both, or else each axis from

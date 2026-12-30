@@ -11,8 +11,8 @@ let markRouteHydrated = () => {}
  * Settles once the first page's route has hydrated. The root outlet wraps every route in
  * Suspense, and until that boundary hydrates, React may hydrate it once more with the page
  * being left. A navigation that lands first has cleared that page's match, so the page reads
- * a match that is gone and React redraws the whole root (TanStack/router#8198, fixed upstream
- * by TanStack/router#8576, unreleased). It also settles after a few seconds, so a page that
+ * a match that is gone and React redraws the whole root (TanStack/router#8198). The proposed
+ * upstream fix is in TanStack/router#8576. It also settles after a few seconds, so a page that
  * never marks it can't hold navigation for long.
  */
 const routeHydrated: Promise<void> =

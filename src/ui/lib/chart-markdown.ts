@@ -78,6 +78,7 @@ export function chartMarkdown(
     { x: scaleOf("x"), y: scaleOf("y"), z: scaleOf("z") },
   )
 
+  const scoreSource = scoreSourceOf(axes)
   const axisLines = (["y", "x", "z"] as const).flatMap((axis) => {
     const { metric, source } = axes[axis]
     const raw = params.get(axis)
@@ -89,17 +90,19 @@ export function chartMarkdown(
 
     const sourceKey = AXIS_SOURCE_KEY[axis]
     const rawSource = params.get(sourceKey)
-    const followsScore = isTaskMetric(metric)
+    const taskMetric = isTaskMetric(metric)
+    const followsScore = taskMetric && scoreSource != null
     if (rawSource != null && (followsScore || rawSource !== source))
       notes.push(
         followsScore
-          ? `\`${sourceKey}\` is ignored: ${metric} always reads the Score axis's benchmark.`
-          : `\`${sourceKey}=${rawSource}\` isn't a source of \`${metric}\`, so the chart reads ${info.displayNames[source]} instead.`,
+          ? `\`${sourceKey}\` is ignored because the Score axis determines the task benchmark.`
+          : taskMetric
+            ? `\`${sourceKey}=${rawSource}\` did not set the shared task benchmark, so the chart reads ${info.displayNames[source]} instead.`
+            : `\`${sourceKey}=${rawSource}\` isn't a source of \`${metric}\`, so the chart reads ${info.displayNames[source]} instead.`,
       )
-    const scoreSource = scoreSourceOf(axes)
     const from = !followsScore
       ? `${info.displayNames[source]} (\`${sourceKey}=${source}\`)`
-      : source === scoreSource || scoreSource == null
+      : source === scoreSource
         ? `${info.displayNames[source]}, the Score axis's benchmark`
         : `${info.displayNames[source]}, as the Score axis's benchmark measures no ${metric}`
 

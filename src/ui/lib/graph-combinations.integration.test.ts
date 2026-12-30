@@ -1,11 +1,10 @@
 import { fc, it } from "@fast-check/vitest"
 import { afterEach, beforeEach, expect, vi } from "vitest"
 
-import { MemoryStore, SourceCache } from "#/server/services/cache/cache"
+import { SourceCache } from "#/server/services/cache/cache"
 import { ModelAggregatorService } from "#/server/services/model-aggregator"
-import { fixtures } from "#/server/services/model-aggregator/fixture-inputs"
+import { seededStore, start } from "#/server/services/model-aggregator/fixture-service"
 import { ProvidersService } from "#/server/services/providers"
-import { SOURCE_STAMPS_KEY } from "#/packages/contracts"
 import { buildPlotData, plotQuality } from "./comparison-plot-data"
 import {
   graphCases,
@@ -25,16 +24,7 @@ import { Route } from "#/ui/routes/index"
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the route's own search parser
 const parseSearch = Route.options.validateSearch as (search: Record<string, unknown>) => GraphSearch
 
-/** Every source's committed payload, as the refresh job leaves it in the store. */
-const payloads = [
-  ...Object.values(ProvidersService.metricSources).map((source) => ({
-    key: source.cacheKey,
-    value: fixtures[source.name],
-  })),
-  { key: ProvidersService.catalog.cacheKey, value: fixtures.modelsDev },
-]
-/** The earliest fixture's fetch time, so no payload is stale and nothing reaches the network. */
-const now = () => Math.min(...payloads.map(({ value }) => Date.parse(value.fetchedAt)))
+const now = () => start
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -48,11 +38,7 @@ afterEach(() => {
 })
 
 async function aggregator() {
-  const store = new MemoryStore(now)
-
-  for (const { key, value } of payloads)
-    await store.setWithHashField(key, value, SOURCE_STAMPS_KEY, key, value.fetchedAt)
-
+  const store = await seededStore({ now: start })
   return new ModelAggregatorService(new SourceCache(store, now), "build-1", now, false, (task) => {
     void task
   })
@@ -118,6 +104,7 @@ it("draws every registered benchmark and metric set from the snapshot the servic
           (row) =>
             row.mode === point.model.mode &&
             row.level === point.model.level &&
+            row.harness === point.model.harness &&
             row.configuration === point.model.configuration,
         )
         const valueMatches =

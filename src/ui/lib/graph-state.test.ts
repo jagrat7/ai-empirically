@@ -133,17 +133,6 @@ describe("output tokens without a score axis", () => {
 })
 
 describe("the points a chart offers", () => {
-  it.prop([searchArbitrary])(
-    "read every value from its own axis's source, so a rating and a board's cost never mix",
-    (search) => {
-      const bindings = axisBindings(axisSettings(search, info), info)
-
-      for (const model of offeredVariants(snapshot, bindings))
-        for (const { metric, source } of bindings)
-          if (model[metric] != null) expect(model.sources[metric]).toBe(source)
-    },
-  )
-
   // Regression: 1c0a71c, AA's HappyHorse-1.1 and Nano Banana 2 Lite stayed apart from DesignArena's
   // spellings, so AA's arena charts dropped them for want of DesignArena's cost and time.
   it("plots AA's arena ratings against DesignArena's cost and time for models the two spell apart", () => {

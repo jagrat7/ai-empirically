@@ -33,11 +33,11 @@ import {
 export const POINT_RADIUS = 5
 const ACTIVE_POINT_RADIUS = POINT_RADIUS * CHART_ACTIVE_SCALE
 /** Logo markers are square boxes, sized so a vendor's mark stays legible. */
-export const LOGO_SIZE = 16
+const LOGO_SIZE = 16
 const LINE_OPACITY = 0.45
 const ACTIVE_LINE_OPACITY = 0.85
 /** Class every placed label carries; `styles.css` gives it a background halo. */
-export const CHART_LABEL_CLASS = "chart-point-label"
+const CHART_LABEL_CLASS = "chart-point-label"
 
 /**
  * What stays lit at rest. A model highlighted from outside wins; otherwise a drawn Pareto
@@ -436,7 +436,6 @@ export function pointGuidesMark(data: PlotData) {
   )
 }
 
-/** Dashed, so the frontier never reads as one more model's solid run. */
 const RULING_STYLE = {
   stroke: "var(--muted-foreground)",
   strokeOpacity: CHART_RULING_OPACITY,
@@ -529,15 +528,13 @@ export function paretoFrontierMark(data: PlotData, frontier: ReadonlyArray<PlotP
       },
       render(context) {
         const positions = positionsOf(data, context)
-        const placed = frontier.flatMap((point) => {
+        const points = frontier.flatMap((point) => {
           const position = positions.get(point.id)
 
-          return position ? [{ point, position }] : []
+          return position ? [[position.x, position.y] as const] : []
         })
 
-        if (placed.length < 2) return { nodes: [] }
-
-        const points = placed.map(({ position }) => [position.x, position.y] as const)
+        if (points.length < 2) return { nodes: [] }
 
         return {
           nodes: [
