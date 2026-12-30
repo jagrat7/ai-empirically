@@ -90,14 +90,14 @@ for ry in range(6):
         events = []
         start = 0
         direction = 0
-        for i in range(1, len(series)):
-            d = np.sign(series[i] - series[i - 1])
-            if d != 0 and direction != 0 and d != direction:
+        for i in range(1, len(series) + 1):
+            d = None if i == len(series) else np.sign(series[i] - series[i - 1])
+            if direction and (d is None or (d and d != direction)):
                 lo, hi = sorted((series[start], series[i - 1]))
                 if hi - lo >= 0.1 and lo < 0.8:
                     events.append((i - 1, direction))
                 start = i - 1
-            if d != 0:
+            if d:
                 direction = d
         flashes = [events[k][0] for k in range(1, len(events)) if events[k][1] != events[k - 1][1]]
         for f in flashes:
@@ -176,7 +176,7 @@ for name, cut in transitions.items():
         ps.append(p)
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
     tile(ps, [f"{name}  {o:+d}f (f{f})" for o, f in zip(offsets, frames_at)], f"{OUT}/seams/seam-{slug}.png", 5, 380)
-    seam_rows.append({"transition": name, "frame": cut, "seconds": round(cut / FPS, 3), "bar_line_seconds": round(cut / FPS, 3)})
+    seam_rows.append({"transition": name, "frame": cut, "seconds": round(cut / FPS, 3)})
 # Loop seam: last frames into the first ones.
 loop = [N - 8, N - 1, 0, 1, 8]
 ps = []

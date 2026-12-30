@@ -1,3 +1,5 @@
+import { fromJSON } from "seroval"
+
 /**
  * The Usage page downloads only what it shows: its HTML holds the boards on screen, and the
  * others follow once the browser is idle, so Mentions, a source and a chip still open with the
@@ -25,20 +27,38 @@ export default async function usageBoards({ page, step, check }) {
   check(sent.mentionsRows > 0, `a link to Mentions has its rows: ${sent.mentionsRows}`)
   check(sent.mentionsSeries === 0, "a link to Mentions carries no API board")
 
-  let arrived = 0
+  const boardRequests = []
   page.on("requestfinished", (request) => {
-    if (request.url().includes("/_serverFn/")) arrived += 1
+    if (!request.url().includes("/_serverFn/")) return
+    const url = new URL(request.url())
+    const serialized = request.postData() ?? url.searchParams.get("payload")
+    if (serialized == null) return
+    let board
+    try {
+      board = fromJSON(JSON.parse(serialized))?.data
+    } catch {
+      return
+    }
+    if (
+      typeof board?.source === "string" &&
+      (board.kind === "api" || board.kind === "mentions") &&
+      (board.category === null || typeof board.category === "string")
+    )
+      boardRequests.push(JSON.stringify([board.kind, board.source, board.category]))
   })
   const idle = await step("the other boards arrive once idle", async () => {
     await page.goto("/usage")
     await rows.first().waitFor({ timeout: 60_000 })
     await page.waitForTimeout(6_000)
-    const boards = arrived
+    const count = boardRequests.length
+    const boards = new Set(boardRequests)
     await page.waitForTimeout(3_000)
-    return { boards, later: arrived - boards }
+    const duplicates = boardRequests.filter((board, index) => boardRequests.indexOf(board) !== index)
+    return { boards: boards.size, later: boardRequests.length - count, duplicates }
   })
   check(idle.boards > 1, `the others were downloaded: ${idle.boards}`)
   check(idle.later === 0, "each only once")
+  check(idle.duplicates.length === 0, `duplicate board requests: ${idle.duplicates.join(", ")}`)
   const first = await heading()
 
   await page.context().setOffline(true)
