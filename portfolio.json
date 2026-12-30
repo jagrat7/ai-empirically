@@ -2,7 +2,7 @@
   "type": "web",
   "title": "AI Empirically",
   "description": "Helps you choose an AI model for a job, from coding to images, video and speech, with benchmark graphs, examples people made and usage trends.",
-  "summary": "Helps you pick an AI model by [what it scores and costs](chart-scatter@0), [what people make with it](images@6.5) and [how much it gets used](trend-up@12.6).",
+  "summary": "Helps you pick an AI model by [what it scores and costs](chart-scatter@0), [what people make with it](images@8.2) and [how much it gets used](trend-up@14.3).",
   "tags": ["TypeScript", "React", "Three.js"],
   "icon": "public/logo192.png",
   "image": "docs/images/portfolio.webp",
