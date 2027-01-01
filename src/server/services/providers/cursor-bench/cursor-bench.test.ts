@@ -139,9 +139,23 @@ describe("CursorBench page", () => {
     },
   )
 
+  it.prop([runs, fc.constantFrom("CursorBench", "CodeBench"), fc.boolean()])(
+    "reads the board under either of its names",
+    (published, name, twice) => {
+      const rows = published.map((entry) => row(cells(entry))).join("")
+      const html = page(rows, { title: `${name} 4.1` })
+
+      expect(parseCursorBenchPage(twice ? `${html}<h1>CursorBench 4.1</h1>` : html).rows).toEqual(
+        parseCursorBenchPage(page(rows)).rows,
+      )
+    },
+  )
+
   it.prop([
     runs,
-    fc.stringMatching(/^CursorBench \d\.\d$/).filter((title) => title !== "CursorBench 4.1"),
+    fc
+      .stringMatching(/^(?:CursorBench|CodeBench) \d\.\d$/)
+      .filter((title) => !title.endsWith(" 4.1")),
   ])("refuses another revision of the benchmark", (published, title) => {
     const rows = published.map((entry) => row(cells(entry))).join("")
 

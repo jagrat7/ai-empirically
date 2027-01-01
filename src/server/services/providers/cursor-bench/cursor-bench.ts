@@ -8,6 +8,8 @@ import { sourceCacheKey } from "#/packages/contracts"
 const VERSION = "4.1"
 const PAGE = "https://cursor.com/evals"
 const HARNESS = `Cursor agent · CursorBench ${VERSION}`
+/** Cursor renamed CursorBench to CodeBench on Dec 31, 2026 without changing its tasks or versions. */
+const TITLE = /^(?:CursorBench|CodeBench) (\d+\.\d+)$/
 const rowSchema = z.object({
   name: z.string().min(1),
   score: z.number().min(0).max(100),
@@ -43,7 +45,7 @@ export function parseCursorBenchPage(html: string, version = VERSION): CursorBen
   const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((match) =>
     cellText(match[1]),
   )
-  if (!headings.length || headings.some((title) => title !== `CursorBench ${version}`))
+  if (!headings.length || headings.some((title) => TITLE.exec(title)?.[1] !== version))
     throw new Error("CursorBench version changed; refusing to mix benchmark revisions")
   const tables = [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g)]
   const table = tables.find((match) => {
@@ -169,7 +171,7 @@ export class CursorBenchProvider
   async fetchPayload(previous?: CursorBenchPayload) {
     const html = await (await fetchOk(this.displayName, PAGE, { timeoutMs: 20_000 })).text()
     const title = cellText(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "")
-    const version = /^CursorBench (\d+\.\d+)$/.exec(title)?.[1]
+    const version = TITLE.exec(title)?.[1]
     if (!version) throw new Error("CursorBench edition missing")
     const latest = parseCursorBenchPage(html, version)
     const baseline =
