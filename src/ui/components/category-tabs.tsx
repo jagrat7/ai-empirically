@@ -88,6 +88,7 @@ function ChipContent({ category, label }: { category: CategoryKey; label: string
 const QUICK_PICKS = 3
 const QUICK_PICKS_MS = 1500
 const HINT_MS = 4000
+const PUZZLES_INDEX = CATEGORY_GRAPHS.findIndex((graph) => graph.key === "reasoning")
 
 function hintDismissed() {
   try {
@@ -262,11 +263,16 @@ export function CategoryTabs({
 
   const movesChart = (next: ReadonlyArray<CategoryKey>) =>
     next.length > 0 && next.at(-1) !== current
+  const isGraph = target === "graph"
 
   return (
-    // Only as wide as its chips, so it centres while they fit. Once they don't, the row keeps
-    // one line and scrolls sideways from its first chip, as centring would cut that one off.
-    <div className={cn("relative mx-auto mb-5 w-fit max-w-full shrink-0 max-sm:mb-3", className)}>
+    <div
+      className={cn(
+        "relative mx-auto mb-5 w-fit max-w-full shrink-0 max-sm:mb-3",
+        isGraph && "sm:mb-10 sm:max-w-[min(60rem,100%)]",
+        className,
+      )}
+    >
       <nav
         ref={watch}
         onScroll={(event) => measure(event.currentTarget)}
@@ -280,14 +286,22 @@ export function CategoryTabs({
               ? "Usage by category"
               : "Examples by category"
         }
-        className="no-scrollbar flex justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8"
+        className={cn(
+          "no-scrollbar flex justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8",
+          // Keep the desktop shortcuts together over the chart, with Puzzles starting the
+          // second row. On a phone the same links form one horizontally scrolling strip.
+          isGraph &&
+            "sm:flex-wrap sm:gap-y-0 sm:overflow-visible sm:before:order-1 sm:before:basis-full sm:before:content-[''] sm:[&>[data-second-row]]:order-2 sm:[&>[data-second-row]]:mt-1 sm:max-[56rem]:[&>*]:px-1.5 sm:max-[56rem]:[&>*>svg]:hidden",
+        )}
       >
-        {(target === "graph" ? CATEGORY_GRAPHS : SHARED_CATEGORY_GRAPHS)
+        {(isGraph ? CATEGORY_GRAPHS : SHARED_CATEGORY_GRAPHS)
           .filter((graph) => only == null || only.includes(graph.key))
           .map((graph) => {
             const search = categoryGraphSearch(graph, info)
             const content = <ChipContent category={graph.key} label={graph.label} />
             const isOpen = open.includes(graph.key)
+            const secondRow =
+              isGraph && CATEGORY_GRAPHS.indexOf(graph) >= PUZZLES_INDEX ? "" : undefined
 
             // An open chip stays live whatever its data, so it can always be closed.
             if (
@@ -299,6 +313,7 @@ export function CategoryTabs({
                   key={graph.key}
                   aria-disabled="true"
                   title="No results right now"
+                  data-second-row={secondRow}
                   className={cn(TAB_CLASS, "text-muted-foreground/60")}
                 >
                   {content}
@@ -312,6 +327,7 @@ export function CategoryTabs({
             const chip = {
               "data-category": graph.key,
               "data-benchmarks": graph.category,
+              "data-second-row": secondRow,
               "data-open": isOpen ? "" : undefined,
               "data-current": isCurrent ? "" : undefined,
               // On the Graphs page the chart is the last chip's; elsewhere every open chip

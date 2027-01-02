@@ -150,6 +150,15 @@ const page = extract((state) => {
     document
       .querySelector('nav[aria-label="Graphs by category"] [aria-current="page"]')
       ?.getAttribute("data-category") ?? null
+  const graphNav = document.querySelector('nav[aria-label="Graphs by category"]')
+  const graphNavBox = box(graphNav)
+  const graphHint = box(graphNav?.parentElement?.querySelector('[role="status"] > p') ?? null)
+  const graphControls = Array.from(
+    document.querySelectorAll(
+      '[aria-label="X-axis metric"], [role="combobox"][aria-label="Models"]',
+    ),
+    box,
+  )
   const graphChips = Array.from(
     document.querySelectorAll('nav[aria-label="Graphs by category"] [data-open]'),
     (chip) => ({
@@ -210,6 +219,22 @@ const page = extract((state) => {
     })),
     frontierPressed: frontierToggle ? frontierToggle.getAttribute("aria-pressed") === "true" : null,
     activeGraph,
+    graphCategoriesFit:
+      graphNavBox == null ||
+      Array.from(graphNav?.children ?? [], box).every(
+        (chip) =>
+          chip == null ||
+          (chip.left >= graphNavBox.left - 1 && chip.right <= graphNavBox.right + 1),
+      ),
+    graphHintClearsControls:
+      graphHint == null ||
+      graphControls.every(
+        (control) =>
+          control == null ||
+          graphHint.bottom <= control.top ||
+          graphHint.right <= control.left ||
+          graphHint.left >= control.right,
+      ),
     // The open graph chips, in the row's order, and the category of each one's benchmarks.
     graphChips,
     graphsInLink: url.pathname === "/" ? categories : null,
@@ -404,6 +429,15 @@ const fitsWidth = () => page.current.pageWidth <= page.current.width + 1
  */
 export const noSidewaysPageScroll = always(
   now(() => !fitsWidth()).implies(eventually(fitsWidth).within(1, "seconds")),
+)
+
+const graphNavigationFits = () =>
+  (page.current.width < PHONE_WIDTH || page.current.graphCategoriesFit) &&
+  page.current.graphHintClearsControls
+
+/** Desktop shortcuts all stay in view, and the Shift hint leaves the controls clear. */
+export const graphNavigationFitsAboveTheControls = always(
+  now(() => !graphNavigationFits()).implies(eventually(graphNavigationFits).within(1, "seconds")),
 )
 
 const popupsOnScreen = () => page.current.offscreenPopups.length === 0
