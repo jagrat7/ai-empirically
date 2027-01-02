@@ -82,6 +82,16 @@ The numbers and names this page gives, such as the check interval, the Redis key
 
 The snapshot's version is the sources' stamps joined together, and its ETag is a hash of the build id and that version. A refresh that finds nothing new leaves both alone: no rebuild, and browsers keep getting `304`.
 
+## How Priors feeds the graph
+
+The server reads five boards from [Priors](https://mypriors.com/tools#api). FrontierMath, GPQA Diamond and Chess Puzzles join the Puzzles picker. MirrorCode joins Coding. These four Epoch AI boards supply percentages. The existing graph can pair them with token prices from Artificial Analysis. It never assigns another benchmark's task cost to an Epoch run.
+
+A missing copy triggers a fetch during snapshot assembly. After an hour, traffic can trigger the usual background refresh while readers keep the old copy. The MCP tool `refresh_sources` can also request a refresh. Redis coordinates the refresh for each source. There is no webhook, scheduled poll or browser request to Priors.
+
+- One server process shares a `/status` check for a minute. It skips detail requests for a publication it has already parsed, revalidating at least once a day when due. A changed publication or empty process cache triggers one `/benchmarks/{id}` request per due board. The process sends an ETag when it still has the corresponding parsed copy. A 304 reuses that copy. Each call has a three-second timeout.
+- For FrontierCode 2.0 the server checks Cognition's edition page in parallel. If Priors fails, returns invalid data or loses a known run or changes its harness, the server requests Cognition's JSON. Other editions use Cognition directly. Other existing providers run as before.
+- Each new board uses its own source key and snapshot part. An invalid refresh, including a loss of more than half the runs, leaves the stored copy in place. If there has never been a valid copy, the graph can still use its other sources. The four new boards have no direct feed in the app.
+
 ## The snapshot in parts
 
 The server splits each snapshot it builds into parts: one for the models, one for the logos and one per source's rows. A part is named by a hash of its content, so a refresh that changes one source leaves every other part's name, and every copy of it, as it was.
