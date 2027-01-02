@@ -3,12 +3,16 @@ import type { RemixiconComponentType } from "@remixicon/react"
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
+  RiBookOpenLine,
   RiChatVoiceLine,
   RiCloseLine,
+  RiFlaskLine,
+  RiGamepadLine,
   RiPuzzleLine,
   RiQuillPenLine,
   RiCodeSSlashLine,
   RiImageLine,
+  RiCalculatorLine,
   RiRobot2Line,
   RiSpeechToTextLine,
   RiSpeedUpLine,
@@ -22,7 +26,12 @@ import type { CategoryKey } from "#/ui/lib/category-graphs"
 
 import { SHIFT_HINT_DISMISSED_STORAGE_KEY } from "#/packages/contracts"
 import { buttonVariants } from "#/ui/components/ui/button"
-import { CATEGORY_GRAPHS, categoryGraphSearch, toggleCategory } from "#/ui/lib/category-graphs"
+import {
+  CATEGORY_GRAPHS,
+  SHARED_CATEGORY_GRAPHS,
+  categoryGraphSearch,
+  toggleCategory,
+} from "#/ui/lib/category-graphs"
 import { useProvidersInfo } from "#/ui/lib/use-providers-info"
 import { cn } from "#/ui/lib/utils"
 
@@ -38,6 +47,10 @@ const ICONS: Record<CategoryKey, RemixiconComponentType> = {
   coding: RiCodeSSlashLine,
   agents: RiRobot2Line,
   reasoning: RiPuzzleLine,
+  math: RiCalculatorLine,
+  science: RiFlaskLine,
+  knowledge: RiBookOpenLine,
+  games: RiGamepadLine,
   chat: RiQuillPenLine,
   speed: RiSpeedUpLine,
   image: RiImageLine,
@@ -131,6 +144,7 @@ export function CategoryTabs({
   const info = useProvidersInfo()
   const navigate = useNavigate()
   const row = useRef<HTMLElement>(null)
+  const width = useRef(0)
   const [hidden, setHidden] = useState({ before: false, after: false })
   const [hint, setHint] = useState(false)
   const lastPick = useRef<number | null>(null)
@@ -147,10 +161,32 @@ export function CategoryTabs({
     )
   }
 
+  /** Scrolls the chart's chip into view without moving the page, as scrollIntoView would. */
+  function reveal(nav: HTMLElement) {
+    const chip = nav.querySelector<HTMLElement>("[data-current]")
+    if (chip == null) return
+    const start = chip.offsetLeft
+    const end = start + chip.offsetWidth
+    // The arrows and their fade are the row's scroll padding; the row's own ends have none.
+    const fade = Number.parseFloat(getComputedStyle(nav).scrollPaddingLeft) || 0
+    const before = nav.scrollLeft + Math.min(fade, start)
+    const after = nav.scrollLeft + nav.clientWidth - Math.min(fade, nav.scrollWidth - end)
+    if (start >= before && end <= after) return
+    nav.scrollLeft = start - (nav.clientWidth - chip.offsetWidth) / 2
+  }
+
   // React 19 runs the returned cleanup instead of calling the ref with null.
   function watch(nav: HTMLElement) {
     row.current = nav
-    const observer = new ResizeObserver(() => measure(nav))
+    const observer = new ResizeObserver(() => {
+      // The controls set the row's width, and another chart can narrow them. The observer also
+      // reports on every render, which must not undo the reader's own paging.
+      if (nav.clientWidth !== width.current) {
+        width.current = nav.clientWidth
+        reveal(nav)
+      }
+      measure(nav)
+    })
     observer.observe(nav)
     for (const chip of nav.children) observer.observe(chip)
     return () => {
@@ -204,20 +240,10 @@ export function CategoryTabs({
     if (!dismissed.current) showHint()
   }
 
-  // A chip chosen past the row's edge or under its fade, or opened from a link, is scrolled into
-  // view, without moving the page the way scrollIntoView would.
+  // A chip chosen past the row's edge or under its arrows, or opened from a link, is scrolled
+  // into view.
   useEffect(() => {
-    const nav = row.current
-    const chip = nav?.querySelector<HTMLElement>("[data-current]")
-    if (nav == null || chip == null) return
-    const start = chip.offsetLeft
-    const end = start + chip.offsetWidth
-    // A phone's fade is the row's scroll padding; the row's own ends have none.
-    const fade = Number.parseFloat(getComputedStyle(nav).scrollPaddingLeft) || 0
-    const before = nav.scrollLeft + Math.min(fade, start)
-    const after = nav.scrollLeft + nav.clientWidth - Math.min(fade, nav.scrollWidth - end)
-    if (start >= before && end <= after) return
-    nav.scrollLeft = start - (nav.clientWidth - chip.offsetWidth) / 2
+    if (row.current != null) reveal(row.current)
   }, [current])
 
   /**
@@ -267,10 +293,11 @@ export function CategoryTabs({
               ? "Usage by category"
               : "Examples by category"
         }
-        className="no-scrollbar flex justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8"
+        className="no-scrollbar flex scroll-px-14 justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8"
       >
-        {CATEGORY_GRAPHS.filter((graph) => only == null || only.includes(graph.key)).map(
-          (graph) => {
+        {(target === "graph" ? CATEGORY_GRAPHS : SHARED_CATEGORY_GRAPHS)
+          .filter((graph) => only == null || only.includes(graph.key))
+          .map((graph) => {
             const search = categoryGraphSearch(graph, info)
             const content = <ChipContent category={graph.key} label={graph.label} />
             const isOpen = open.includes(graph.key)
@@ -379,8 +406,7 @@ export function CategoryTabs({
                 {marks}
               </Link>
             )
-          },
-        )}
+          })}
       </nav>
       {hidden.before && <PageButton direction={-1} onPage={page} />}
       {hidden.after && <PageButton direction={1} onPage={page} />}

@@ -28,10 +28,10 @@ import {
 import { X_POST_ROW_CLASS, XPostCard } from "#/ui/components/x-post-card"
 import { APP_NAME } from "#/ui/lib/app-meta"
 import {
-  CATEGORY_GRAPHS,
+  SHARED_CATEGORY_GRAPHS,
   categoryGraphSearch,
   isCategoryKey,
-  parseCategoryList,
+  parseSharedCategoryList,
   type CategoryKey,
 } from "#/ui/lib/category-graphs"
 import {
@@ -64,7 +64,7 @@ const examplesSearchSchema = z.object({
   /** The open chips in the order they were picked; absent, every subject is shown. */
   category: z.catch(
     z.pipe(
-      z.transform(parseCategoryList),
+      z.transform(parseSharedCategoryList),
       z.optional(z.array(z.custom<CategoryKey>(isCategoryKey))),
     ),
     undefined,
@@ -200,11 +200,11 @@ function ExamplesPage() {
         <CategoryTabs
           target="examples"
           className="w-0 min-w-full"
-          only={CATEGORY_GRAPHS.flatMap((graph) =>
+          only={SHARED_CATEGORY_GRAPHS.flatMap((graph) =>
             withPosts.some((group) => group.category === graph.key) ? [graph.key] : [],
           )}
           open={open}
-          unavailable={CATEGORY_GRAPHS.flatMap((graph) =>
+          unavailable={SHARED_CATEGORY_GRAPHS.flatMap((graph) =>
             groups.some((group) => group.category === graph.key) ? [] : [graph.key],
           )}
         />
@@ -319,7 +319,7 @@ function CategoryExamples({
   models,
   posts,
 }: {
-  graph: (typeof CATEGORY_GRAPHS)[number]
+  graph: (typeof SHARED_CATEGORY_GRAPHS)[number]
   listed: ReadonlyArray<{ id: string; group: ExampleGroup }>
   ranked: ReadonlyArray<ExampleModel>
   picked: ReadonlyArray<string>

@@ -15,7 +15,12 @@ import type { CategoryKey } from "#/ui/lib/category-graphs"
 
 import { ProvidersService } from "#/server/services/providers"
 import { CategoryTabs } from "#/ui/components/category-tabs"
-import { CATEGORY_GRAPHS, categoryGraphSearch, parseCategoryList } from "#/ui/lib/category-graphs"
+import {
+  CATEGORY_GRAPHS,
+  SHARED_CATEGORY_GRAPHS,
+  categoryGraphSearch,
+  parseCategoryList,
+} from "#/ui/lib/category-graphs"
 import { providersInfoQueryOptions } from "#/ui/lib/use-providers-info"
 
 beforeAll(() => {
@@ -80,7 +85,7 @@ function renderTabs(
   return router
 }
 
-const KEYS = CATEGORY_GRAPHS.map((graph) => graph.key)
+const KEYS = SHARED_CATEGORY_GRAPHS.map((graph) => graph.key)
 const chipFor = (key: CategoryKey) =>
   document.querySelector<HTMLElement>(`[data-category="${key}"]`)!
 const examplesOpen = (search: Record<string, unknown>) => parseCategoryList(search.category) ?? []
@@ -101,7 +106,7 @@ describe("category tabs on the examples page", () => {
       renderTabs("examples", `/examples?sort=new${query}`, examplesOpen, only)
 
       const chips = await screen.findAllByRole("link")
-      const graphs = CATEGORY_GRAPHS.filter((graph) => only.includes(graph.key))
+      const graphs = SHARED_CATEGORY_GRAPHS.filter((graph) => only.includes(graph.key))
 
       expect(chips.map((chip) => chip.textContent)).toEqual(graphs.map((graph) => graph.label))
       expect(screen.queryByText("soon")).toBeNull()

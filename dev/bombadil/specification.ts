@@ -218,6 +218,10 @@ const page = extract((state) => {
       document.querySelectorAll('[data-axis="Y"][data-source-category]'),
       (option) => option.getAttribute("data-source-category") ?? "",
     ),
+    selectedYSourceCategories: Array.from(
+      document.querySelectorAll('[data-source-axis="Y"]'),
+      (picker) => picker.getAttribute("data-selected-source-category"),
+    ),
     axes: {
       x: url.searchParams.get("x"),
       y: url.searchParams.get("y"),
@@ -470,6 +474,21 @@ const ySourcesStayOnTheTab = () => {
  */
 export const yBenchmarksStayOnTheTab = always(
   now(() => !ySourcesStayOnTheTab()).implies(eventually(ySourcesStayOnTheTab).within(1, "seconds")),
+)
+
+const selectedBenchmarkMatchesTheTab = () => {
+  const { activeGraph, graphChips, selectedYSourceCategories } = page.current
+  const active = graphChips.find((chip) => chip.key === activeGraph)
+  return (
+    active == null || selectedYSourceCategories.every((category) => category === active.benchmarks)
+  )
+}
+
+/** The chart's subject matches the selected Y benchmark in the toolbar and in the phone sheet. */
+export const selectedBenchmarkMatchesGraphCategory = always(
+  now(() => !selectedBenchmarkMatchesTheTab()).implies(
+    eventually(selectedBenchmarkMatchesTheTab).within(1, "seconds"),
+  ),
 )
 
 // The chart on screen is the open chip's, and the chips are the ones the link lists.

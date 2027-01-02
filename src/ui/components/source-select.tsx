@@ -55,9 +55,14 @@ export function SourceSelect({
     graphs,
     info,
   ).filter((id) => info.sources[id].archived)
+  const sourceRow = {
+    className: cn(VIA_ROW_CLASS, className),
+    "data-source-axis": axis,
+    "data-selected-source-category": info.sources[value].category,
+  }
   if (isTaskMetric(metric) || (sources.length + previous.length < 2 && sources.includes(value))) {
     return (
-      <p className={cn(VIA_ROW_CLASS, className)}>
+      <p {...sourceRow}>
         <span aria-hidden="true">via</span>
         {/* The transparent border matches the trigger's, so marks line up across rows. */}
         <span className="min-h-control-lg flex items-center gap-1.5 truncate border border-transparent px-2">
@@ -69,7 +74,7 @@ export function SourceSelect({
   }
 
   return (
-    <p className={cn(VIA_ROW_CLASS, className)}>
+    <p {...sourceRow}>
       <span aria-hidden="true">via</span>
       <Select
         value={value}
