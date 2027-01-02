@@ -1,0 +1,866 @@
+{
+  "fetchedAt": "2027-01-02T02:52:34.727Z",
+  "payload": {
+    "rows": [
+      {
+        "model": "claude-fable-5.2",
+        "name": "Claude Fable 5.2",
+        "effort": "max",
+        "score": 95.08771929824562
+      },
+      {
+        "model": "gpt-6.3-astra",
+        "name": "GPT-6.3 Astra",
+        "effort": "max",
+        "score": 94.38596491228071
+      },
+      {
+        "model": "gpt-ada",
+        "name": "GPT-Ada",
+        "effort": "max",
+        "score": 94.38596491228071
+      },
+      {
+        "model": "gpt-6.1-sol",
+        "name": "GPT-6.1 Sol",
+        "effort": "max",
+        "score": 93.6842105263158
+      },
+      {
+        "model": "gpt-6-astra",
+        "name": "GPT-6 Astra",
+        "effort": "max",
+        "score": 93.6842105263158
+      },
+      {
+        "model": "gpt-6.2-sol",
+        "name": "GPT-6.2 Sol",
+        "effort": "max",
+        "score": 92.63157894736842
+      },
+      {
+        "model": "gpt-6.2-astra",
+        "name": "GPT-6.2 Astra",
+        "effort": "max",
+        "score": 92.63157894736842
+      },
+      {
+        "model": "gemini-4-neon",
+        "name": "Gemini 4 Neon",
+        "effort": "xhigh",
+        "score": 91.22807017543859
+      },
+      {
+        "model": "claude-opus-5.5",
+        "name": "Claude Opus 5.5",
+        "effort": "max",
+        "score": 91.22807017543859
+      },
+      {
+        "model": "gpt-6.1-terra",
+        "name": "GPT-6.1 Terra",
+        "effort": "max",
+        "score": 90.87719298245615
+      },
+      {
+        "model": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon",
+        "effort": "high",
+        "score": 90.52631578947368
+      },
+      {
+        "model": "claude-fable-5.1",
+        "name": "Claude Fable 5.1",
+        "effort": "max",
+        "score": 90.17543859649123
+      },
+      {
+        "model": "gpt-6-sol",
+        "name": "GPT-6 Sol",
+        "effort": "max",
+        "score": 89.82456140350877
+      },
+      {
+        "model": "gpt-5.6-sol",
+        "name": "GPT-5.6 Sol",
+        "effort": "max",
+        "score": 89.12280701754386
+      },
+      {
+        "model": "gemini-4-helium",
+        "name": "Gemini 4 Helium",
+        "effort": "xhigh",
+        "score": 88.7719298245614
+      },
+      {
+        "model": "claude-sonnet-5.5",
+        "name": "Claude Sonnet 5.5",
+        "effort": "max",
+        "score": 88.7719298245614
+      },
+      {
+        "model": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen",
+        "effort": "xhigh",
+        "score": 88.0701754385965
+      },
+      {
+        "model": "gpt-5.5-pro",
+        "name": "GPT-5.5 Pro",
+        "effort": "xhigh",
+        "score": 87.71929824561403
+      },
+      {
+        "model": "claude-fable-5",
+        "name": "Claude Fable 5",
+        "effort": "max",
+        "score": 87.01754385964912
+      },
+      {
+        "model": "gemini-4-argon",
+        "name": "Gemini 4 Argon",
+        "effort": "high",
+        "score": 85.96491228070175
+      },
+      {
+        "model": "gpt-5.6-terra",
+        "name": "GPT-5.6 Terra",
+        "effort": "max",
+        "score": 85.96491228070175
+      },
+      {
+        "model": "claude-opus-5",
+        "name": "Claude Opus 5",
+        "effort": "max",
+        "score": 85.6140350877193
+      },
+      {
+        "model": "gpt-5.5",
+        "name": "GPT-5.5",
+        "effort": "xhigh",
+        "score": 85.26315789473684
+      },
+      {
+        "model": "hy-4",
+        "name": "Hy4",
+        "effort": "high",
+        "score": 83.15789473684211
+      },
+      {
+        "model": "gpt-5.4-pro",
+        "name": "GPT-5.4 Pro",
+        "effort": "xhigh",
+        "score": 82.45614035087719
+      },
+      {
+        "model": "mistral-5-flash",
+        "name": "Mistral 5 Flash",
+        "effort": "max",
+        "score": 82.10526315789474
+      },
+      {
+        "model": "muse-wonder",
+        "name": "Muse Wonder",
+        "effort": "max",
+        "score": 82.10526315789474
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "name": "GPT-5.6 Luna",
+        "effort": "max",
+        "score": 82.10526315789474
+      },
+      {
+        "model": "muse-ember-1.1",
+        "name": "Muse Ember 1.1",
+        "effort": "max",
+        "score": 80
+      },
+      {
+        "model": "claude-opus-4.8",
+        "name": "Claude Opus 4.8",
+        "effort": "max",
+        "score": 80
+      },
+      {
+        "model": "gpt-6-luna",
+        "name": "GPT-6 Luna",
+        "effort": "max",
+        "score": 78.94736842105263
+      },
+      {
+        "model": "qwen-4-max",
+        "name": "Qwen 4 Max",
+        "effort": "xhigh",
+        "score": 78.59649122807018
+      },
+      {
+        "model": "gpt-5.4",
+        "name": "GPT-5.4",
+        "effort": "xhigh",
+        "score": 78.59649122807018
+      },
+      {
+        "model": "kimi-k3.1",
+        "name": "Kimi K3.1",
+        "effort": "max",
+        "score": 78.24561403508771
+      },
+      {
+        "model": "mistral-5-nano",
+        "name": "Mistral 5 Nano",
+        "effort": "max",
+        "score": 77.54385964912281
+      },
+      {
+        "model": "claude-haiku-5.5",
+        "name": "Claude Haiku 5.5",
+        "effort": "max",
+        "score": 75.08771929824562
+      },
+      {
+        "model": "muse-glimmer-1-5",
+        "name": "Muse Glimmer 1.5",
+        "effort": "xhigh",
+        "score": 74.73684210526315
+      },
+      {
+        "model": "muse-spark-1.3",
+        "name": "Muse Spark 1.3",
+        "effort": "xhigh",
+        "score": 74.3859649122807
+      },
+      {
+        "model": "muse-spark-1.3",
+        "name": "Muse Spark 1.3",
+        "effort": "max",
+        "score": 74.03508771929825
+      },
+      {
+        "model": "gpt-5.2-pro",
+        "name": "GPT-5.2 Pro",
+        "effort": "xhigh",
+        "score": 74
+      },
+      {
+        "model": "muse-ember",
+        "name": "Muse Ember",
+        "effort": "max",
+        "score": 72.63157894736842
+      },
+      {
+        "model": "kimi-k3",
+        "name": "Kimi K3",
+        "effort": "max",
+        "score": 72.1830985915493
+      },
+      {
+        "model": "gemini-3.7-flash",
+        "name": "Gemini 3.7 Flash",
+        "effort": "high",
+        "score": 71.57894736842105
+      },
+      {
+        "model": "deepseek-v4.1-flash-1017",
+        "name": "DeepSeek V4.1 Flash 1017",
+        "effort": "max",
+        "score": 71.2280701754386
+      },
+      {
+        "model": "claude-opus-4.7",
+        "name": "Claude Opus 4.7",
+        "effort": "max",
+        "score": 70.17543859649122
+      },
+      {
+        "model": "amazon-ergo",
+        "name": "Amazon Ergo",
+        "effort": "max",
+        "score": 69.82456140350877
+      },
+      {
+        "model": "muse-spark-open",
+        "name": "Muse Spark Open",
+        "effort": "xhigh",
+        "score": 69.82456140350877
+      },
+      {
+        "model": "glm-5.3",
+        "name": "GLM 5.3",
+        "effort": "max",
+        "score": 68.77192982456141
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "name": "Gemini 3.8 Flash",
+        "effort": "high",
+        "score": 68.42105263157895
+      },
+      {
+        "model": "gpt-5.2",
+        "name": "GPT-5.2",
+        "effort": "xhigh",
+        "score": 67.4
+      },
+      {
+        "model": "glm-5.4",
+        "name": "GLM 5.4",
+        "effort": "max",
+        "score": 67.36842105263158
+      },
+      {
+        "model": "deepseek-v4.1-flash",
+        "name": "DeepSeek V4.1 Flash",
+        "effort": "max",
+        "score": 67.36842105263158
+      },
+      {
+        "model": "grok-4.6",
+        "name": "Grok 4.6",
+        "effort": "xhigh",
+        "score": 65.96491228070175
+      },
+      {
+        "model": "claude-opus-4.6",
+        "name": "Claude Opus 4.6",
+        "effort": "max",
+        "score": 65.96491228070175
+      },
+      {
+        "model": "qwen-3.8-max",
+        "name": "Qwen 3.8 Max",
+        "effort": "xhigh",
+        "score": 65.6140350877193
+      },
+      {
+        "model": "claude-sonnet-5",
+        "name": "Claude Sonnet 5",
+        "effort": "max",
+        "score": 65.6140350877193
+      },
+      {
+        "model": "deepseek-v4-pro-0813",
+        "name": "DeepSeek V4 Pro 0813",
+        "effort": "max",
+        "score": 64.56140350877193
+      },
+      {
+        "model": "qwen-3.7-max",
+        "name": "Qwen 3.7 Max",
+        "effort": "max",
+        "score": 64.56140350877193
+      },
+      {
+        "model": "gemini-3.5-flash",
+        "name": "Gemini 3.5 Flash",
+        "effort": "high",
+        "score": 62.807017543859644
+      },
+      {
+        "model": "gemini-3.1-pro",
+        "name": "Gemini 3.1 Pro",
+        "effort": "high",
+        "score": 59.64912280701754
+      },
+      {
+        "model": "glm-5.2",
+        "name": "GLM 5.2",
+        "effort": "max",
+        "score": 59.205776173285194
+      },
+      {
+        "model": "gemini-3.6-flash",
+        "name": "Gemini 3.6 Flash",
+        "effort": "high",
+        "score": 58.94736842105262
+      },
+      {
+        "model": "mistral-large-4",
+        "name": "Mistral Large 4",
+        "effort": "high",
+        "score": 58.59649122807018
+      },
+      {
+        "model": "deepseek-v4-flash-0731",
+        "name": "DeepSeek V4 Flash 0731",
+        "effort": "max",
+        "score": 57.54385964912281
+      },
+      {
+        "model": "grok-4.5",
+        "name": "Grok 4.5",
+        "effort": "high",
+        "score": 57.19298245614035
+      },
+      {
+        "model": "kimi-k2.6",
+        "name": "Kimi K2.6",
+        "effort": "max",
+        "score": 57.19298245614035
+      },
+      {
+        "model": "glm-5.3-flash",
+        "name": "GLM 5.3 Flash",
+        "effort": "max",
+        "score": 55.78947368421052
+      },
+      {
+        "model": "gpt-5-pro",
+        "name": "GPT-5 Pro",
+        "effort": "high",
+        "score": 55.78947368421052
+      },
+      {
+        "model": "gpt-5",
+        "name": "GPT-5",
+        "effort": "high",
+        "score": 55.43859649122807
+      },
+      {
+        "model": "glm-5.2",
+        "name": "GLM 5.2",
+        "effort": "low",
+        "score": 54.736842105263165
+      },
+      {
+        "model": "kimi-k2.7-code",
+        "name": "Kimi K2.7 Code",
+        "effort": "max",
+        "score": 54.03508771929825
+      },
+      {
+        "model": "grok-4.7",
+        "name": "Grok 4.7",
+        "effort": "xhigh",
+        "score": 52.98245614035088
+      },
+      {
+        "model": "gpt-5.4-mini",
+        "name": "GPT-5.4 Mini",
+        "effort": "xhigh",
+        "score": 51.2280701754386
+      },
+      {
+        "model": "gemini-3-flash",
+        "name": "Gemini 3 Flash",
+        "effort": "high",
+        "score": 51.2280701754386
+      },
+      {
+        "model": "qwen-4-35b-a3b",
+        "name": "Qwen 4 35B-A3B",
+        "effort": "xhigh",
+        "score": 49.473684210526315
+      },
+      {
+        "model": "gpt-5-mini",
+        "name": "GPT-5 Mini",
+        "effort": "high",
+        "score": 46.666666666666664
+      },
+      {
+        "model": "inkling-small",
+        "name": "Inkling Small",
+        "effort": "xhigh",
+        "score": 46.31578947368421
+      },
+      {
+        "model": "deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro",
+        "effort": "max",
+        "score": 45.26315789473684
+      },
+      {
+        "model": "grok-4.20",
+        "name": "Grok 4.20",
+        "effort": "xhigh",
+        "score": 44.91228070175438
+      },
+      {
+        "model": "gpt-5.4-nano",
+        "name": "GPT-5.4 Nano",
+        "effort": "high",
+        "score": 44.91228070175438
+      },
+      {
+        "model": "grok-4.3",
+        "name": "Grok 4.3",
+        "effort": "high",
+        "score": 42.80701754385965
+      },
+      {
+        "model": "glm-5.2",
+        "name": "GLM 5.2",
+        "effort": "none",
+        "score": 42.45614035087719
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "name": "GPT-5.6 Luna",
+        "effort": "low",
+        "score": 41.40350877192983
+      },
+      {
+        "model": "inkling-2-mini",
+        "name": "Inkling 2 Mini",
+        "effort": "xhigh",
+        "score": 41.05263157894737
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "name": "GPT-5.6 Luna",
+        "effort": "none",
+        "score": 39.64912280701755
+      },
+      {
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "effort": null,
+        "score": 38.24561403508772
+      },
+      {
+        "model": "gpt-5",
+        "name": "GPT-5",
+        "effort": "low",
+        "score": 37.19298245614035
+      },
+      {
+        "model": "glm-5.1",
+        "name": "GLM 5.1",
+        "effort": null,
+        "score": 36.84210526315789
+      },
+      {
+        "model": "o4-mini",
+        "name": "o4 mini",
+        "effort": "high",
+        "score": 36.140350877192986
+      },
+      {
+        "model": "qwen-3.6-27b",
+        "name": "Qwen 3.6 27B",
+        "effort": null,
+        "score": 35.08771929824561
+      },
+      {
+        "model": "qwen-3.7-plus",
+        "name": "Qwen 3.7 Plus",
+        "effort": "none",
+        "score": 34.385964912280706
+      },
+      {
+        "model": "claude-opus-4.5",
+        "name": "Claude Opus 4.5",
+        "effort": "max",
+        "score": 34.385964912280706
+      },
+      {
+        "model": "qwen-3.6-27b",
+        "name": "Qwen 3.6 27B",
+        "effort": "none",
+        "score": 34.03508771929825
+      },
+      {
+        "model": "o3",
+        "name": "o3",
+        "effort": "high",
+        "score": 33.33333333333333
+      },
+      {
+        "model": "inkling",
+        "name": "Inkling",
+        "effort": "xhigh",
+        "score": 33.33333333333333
+      },
+      {
+        "model": "qwen-3.6-plus",
+        "name": "Qwen 3.6 Plus",
+        "effort": "none",
+        "score": 32.280701754385966
+      },
+      {
+        "model": "qwen-3.5-397b-a17b",
+        "name": "Qwen 3.5 397B-A17B",
+        "effort": "none",
+        "score": 31.2280701754386
+      },
+      {
+        "model": "gemma-4-31b-it",
+        "name": "Gemma 4 31B IT",
+        "effort": "high",
+        "score": 30.87719298245614
+      },
+      {
+        "model": "o3",
+        "name": "o3",
+        "effort": "medium",
+        "score": 29.82456140350877
+      },
+      {
+        "model": "qwen-3.5-397b-a17b",
+        "name": "Qwen 3.5 397B-A17B",
+        "effort": null,
+        "score": 29.47368421052631
+      },
+      {
+        "model": "o4-mini",
+        "name": "o4 mini",
+        "effort": "medium",
+        "score": 28.771929824561404
+      },
+      {
+        "model": "gemini-3.1-flash-lite",
+        "name": "Gemini 3.1 Flash-Lite",
+        "effort": "high",
+        "score": 27.719298245614034
+      },
+      {
+        "model": "gpt-5.5-instant",
+        "name": "GPT-5.5 Instant",
+        "effort": null,
+        "score": 26.31578947368421
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite",
+        "effort": "high",
+        "score": 25.964912280701753
+      },
+      {
+        "model": "glm-5.1",
+        "name": "GLM 5.1",
+        "effort": "none",
+        "score": 24.912280701754387
+      },
+      {
+        "model": "gpt-5.4-mini",
+        "name": "GPT-5.4 Mini",
+        "effort": "low",
+        "score": 24.561403508771928
+      },
+      {
+        "model": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro",
+        "effort": "high",
+        "score": 24.561403508771928
+      },
+      {
+        "model": "claude-sonnet-4.5",
+        "name": "Claude Sonnet 4.5",
+        "effort": "high",
+        "score": 23.859649122807017
+      },
+      {
+        "model": "gemini-3.1-flash-lite",
+        "name": "Gemini 3.1 Flash-Lite",
+        "effort": "low",
+        "score": 22.45614035087719
+      },
+      {
+        "model": "qwen-3.6-flash",
+        "name": "Qwen 3.6 Flash",
+        "effort": "none",
+        "score": 22.45614035087719
+      },
+      {
+        "model": "gemini-3.1-flash-lite",
+        "name": "Gemini 3.1 Flash-Lite",
+        "effort": "minimal",
+        "score": 21.403508771929825
+      },
+      {
+        "model": "qwen-3.6-35b-a3b",
+        "name": "Qwen 3.6 35B-A3B",
+        "effort": "none",
+        "score": 20.350877192982455
+      },
+      {
+        "model": "gpt-5.4-nano",
+        "name": "GPT-5.4 Nano",
+        "effort": "low",
+        "score": 20.350877192982455
+      },
+      {
+        "model": "gpt-5-nano",
+        "name": "GPT-5 Nano",
+        "effort": "high",
+        "score": 20
+      },
+      {
+        "model": "qwen-3.7-flash",
+        "name": "Qwen 3.7 Flash",
+        "effort": "none",
+        "score": 19.298245614035086
+      },
+      {
+        "model": "qwen-3.7-flash",
+        "name": "Qwen 3.7 Flash",
+        "effort": null,
+        "score": 19.298245614035086
+      },
+      {
+        "model": "o3",
+        "name": "o3",
+        "effort": "low",
+        "score": 19.298245614035086
+      },
+      {
+        "model": "qwen-3-max",
+        "name": "Qwen 3 Max",
+        "effort": "max",
+        "score": 18.947368421052634
+      },
+      {
+        "model": "o3-mini",
+        "name": "o3 mini",
+        "effort": "high",
+        "score": 18.596491228070175
+      },
+      {
+        "model": "qwen-3.5-flash",
+        "name": "Qwen 3.5 Flash",
+        "effort": "none",
+        "score": 18.24561403508772
+      },
+      {
+        "model": "gpt-5",
+        "name": "GPT-5",
+        "effort": "minimal",
+        "score": 18.24561403508772
+      },
+      {
+        "model": "gpt-5-mini",
+        "name": "GPT-5 Mini",
+        "effort": "low",
+        "score": 18.24561403508772
+      },
+      {
+        "model": "qwen-3.6-35b-a3b",
+        "name": "Qwen 3.6 35B-A3B",
+        "effort": null,
+        "score": 17.543859649122805
+      },
+      {
+        "model": "qwen-3.6-flash",
+        "name": "Qwen 3.6 Flash",
+        "effort": null,
+        "score": 17.192982456140353
+      },
+      {
+        "model": "gpt-5.4-mini",
+        "name": "GPT-5.4 Mini",
+        "effort": "none",
+        "score": 17.192982456140353
+      },
+      {
+        "model": "o4-mini",
+        "name": "o4 mini",
+        "effort": "low",
+        "score": 16.140350877192983
+      },
+      {
+        "model": "o1",
+        "name": "o1",
+        "effort": "high",
+        "score": 14.736842105263156
+      },
+      {
+        "model": "claude-opus-4.1",
+        "name": "Claude Opus 4.1",
+        "effort": "high",
+        "score": 12.631578947368421
+      },
+      {
+        "model": "o3-mini",
+        "name": "o3 mini",
+        "effort": "medium",
+        "score": 10.526315789473683
+      },
+      {
+        "model": "o1",
+        "name": "o1",
+        "effort": "medium",
+        "score": 10.175438596491228
+      },
+      {
+        "model": "qwen-3.5-flash",
+        "name": "Qwen 3.5 Flash",
+        "effort": null,
+        "score": 9.473684210526317
+      },
+      {
+        "model": "o1",
+        "name": "o1",
+        "effort": "low",
+        "score": 8.421052631578947
+      },
+      {
+        "model": "gpt-4.1-mini",
+        "name": "GPT-4.1 Mini",
+        "effort": "high",
+        "score": 6.666666666666667
+      },
+      {
+        "model": "gpt-4.1",
+        "name": "GPT-4.1",
+        "effort": "high",
+        "score": 5.964912280701754
+      },
+      {
+        "model": "gpt-5-mini",
+        "name": "GPT-5 Mini",
+        "effort": "minimal",
+        "score": 5.964912280701754
+      },
+      {
+        "model": "gpt-5-nano",
+        "name": "GPT-5 Nano",
+        "effort": "low",
+        "score": 5.964912280701754
+      },
+      {
+        "model": "gpt-5.4-nano",
+        "name": "GPT-5.4 Nano",
+        "effort": "none",
+        "score": 4.56140350877193
+      },
+      {
+        "model": "o3-mini",
+        "name": "o3 mini",
+        "effort": "low",
+        "score": 3.8596491228070176
+      },
+      {
+        "model": "gpt-5-nano",
+        "name": "GPT-5 Nano",
+        "effort": "minimal",
+        "score": 1.7543859649122806
+      },
+      {
+        "model": "gpt-4o-mini",
+        "name": "GPT-4o mini",
+        "effort": "high",
+        "score": 0.7017543859649122
+      },
+      {
+        "model": "gpt-4-turbo",
+        "name": "GPT-4 Turbo",
+        "effort": "high",
+        "score": 0.7017543859649122
+      },
+      {
+        "model": "gpt-4o",
+        "name": "GPT-4o",
+        "effort": "high",
+        "score": 0.3508771929824561
+      },
+      {
+        "model": "gpt-3.5",
+        "name": "GPT-3.5",
+        "effort": "high",
+        "score": 0
+      }
+    ],
+    "dropped": []
+  }
+}

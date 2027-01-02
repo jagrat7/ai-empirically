@@ -40,6 +40,15 @@ const DESIGN_ARENA_MARK: SourceMark = {
   ],
 }
 
+const EPOCH_MARK: SourceMark = {
+  viewBox: "0 0 32 32",
+  brand: "#00A5A6",
+  fillRule: "evenodd",
+  paths: [
+    "M 3.44185,20.543291 30.6001,7.879151 C 31.4541,7.480921 32,6.623981 32,5.681701 32,3.907731 30.1574,2.734331 28.5499,3.484601 L 1.39612,16.158291 C 0.544396,16.555891 0,17.410691 0,18.350591 c 0,1.7698 1.83791,2.9407 3.44185,2.1927 z m 20.40005,-4.4969 -22.4452,10.4664 C 0.544674,26.910091 0,27.765091 0,28.705191 c 0,1.7695 1.83765,2.9402 3.44137,2.1924 l 22.44523,-10.4664 c 0.852,-0.3973 1.3967,-1.2523 1.3967,-2.1924 0,-1.7695 -1.8377,-2.9402 -3.4414,-2.1924 z M 11.4808,1.102424 1.3967,5.804721 C 0.544674,6.202031 0,7.057001 0,7.997111 c 0,1.76952 1.83765,2.94018 3.44137,2.1924 l 10.08403,-4.7023 c 0.8521,-0.39731 1.3967,-1.25228 1.3967,-2.1924 0,-1.76951 -1.8376,-2.9402187 -3.4413,-2.192387 z",
+  ],
+}
+
 /**
  * Official benchmark and publisher marks, shown in their native colours.
  * Monochrome marks use the appropriate light/dark brand variant.
@@ -74,6 +83,10 @@ const SOURCE_MARKS: Record<ProviderName, SourceMark> = {
       "M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z",
     ],
   },
+  frontierMath: EPOCH_MARK,
+  gpqaDiamond: EPOCH_MARK,
+  chessPuzzles: EPOCH_MARK,
+  mirrorCode: EPOCH_MARK,
   arcPrize: { src: "/benchmarks/arc-prize.png" },
   cursorBench: {
     viewBox: "90 67 331.963 378.45",

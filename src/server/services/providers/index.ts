@@ -1,3 +1,4 @@
+import { EpochProvider } from "./priors/epoch"
 import { editionId } from "./editions"
 import { ArtificialAnalysisProvider } from "./artificial-analysis/artificial-analysis"
 import { ArenaProvider } from "./arena/arena"
@@ -77,6 +78,10 @@ const metricSources = {
   tauVoice: new ArtificialAnalysisSpeechProvider(TAU_VOICE),
   budgetPixelArena: new BudgetPixelArenaProvider(),
   modelsDevListing: new ModelsDevListingProvider(),
+  frontierMath: new EpochProvider("frontierMath"),
+  gpqaDiamond: new EpochProvider("gpqaDiamond"),
+  chessPuzzles: new EpochProvider("chessPuzzles"),
+  mirrorCode: new EpochProvider("mirrorCode"),
 }
 
 export type RegisteredProviderName = keyof typeof metricSources
