@@ -20,7 +20,7 @@ import { ModelAggregatorService } from "../services/model-aggregator"
 import { ProvidersService } from "../services/providers"
 import { XPostsService, type SubmittedBy } from "../services/x-posts"
 import { refreshSources, snapshot } from "./models"
-import { currentReleases } from "./x-posts"
+import { currentReleases, discoverPosts } from "./x-posts"
 
 import { CATEGORIES, MEDIA_CATEGORIES as MEDIA } from "../services/x-posts/examples"
 
@@ -185,7 +185,7 @@ function examplesServer() {
       description:
         "Runs the daily search now. It counts a week of Bluesky posts naming each new model, then searches for the 20 most mentioned, and for one speech model of each kind none of them makes: 15 Firecrawl searches of X (about 30 of the 1,000 free monthly credits), and free Bluesky and Show HN searches. About 3 minutes. `trending` is what it searched for, and of the new posts found for each, how many show its output and how many were kept.",
     },
-    async () => reply(await XPostsService.discover(await currentReleases())),
+    async () => reply(await discoverPosts()),
   )
 
   server.registerTool(

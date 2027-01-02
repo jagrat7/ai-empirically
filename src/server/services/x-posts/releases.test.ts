@@ -1,6 +1,7 @@
 import { fc, it } from "@fast-check/vitest"
 import { expect } from "vitest"
 
+import { MEDIA_CATEGORIES } from "./examples"
 import type { Entry } from "./releases"
 import { releasesOf } from "./test-releases"
 
@@ -125,5 +126,77 @@ it.prop([named, fc.stringMatching(/^[a-z]{3,8}-[a-z]{3,8}$/)])(
     expect(releases.movedTo({ id: former, name })).toEqual({ id, name })
     const group = { label: name, category: "coding" as const, models: [id], posts: ["1"] }
     expect(releases.onPage([group])).toMatchObject([{ id, name, formerId: former }])
+  },
+)
+
+const isoDay = fc
+  .date({ min: new Date("2024-01-01T00:00:00Z"), max: new Date("2027-01-02T00:00:00Z") })
+  .filter((date) => !Number.isNaN(date.getTime()))
+  .map((date) => date.toISOString().slice(0, 10))
+
+it.prop([
+  fc.uniqueArray(named, { selector: nameOf, minLength: 1, maxLength: 6 }),
+  fc.array(
+    fc.record({
+      hasDate: fc.boolean(),
+      authoritative: isoDay,
+      priorsDate: fc.option(isoDay, { nil: null }),
+      makes: fc.constantFrom(null, null, ...MEDIA_CATEGORIES),
+      ambiguous: fc.boolean(),
+    }),
+    { minLength: 6, maxLength: 6 },
+  ),
+])(
+  "backfills missing text release dates from unambiguous Priors matches while preserving existing dates and media models",
+  (models, specs) => {
+    const entries = models.map((model, index): Entry => {
+      const spec = specs[index]
+      return {
+        id: `m-${index}`,
+        name: nameOf(model),
+        vendor: null,
+        releaseDate: spec.hasDate ? spec.authoritative : null,
+        makes: spec.makes,
+      }
+    })
+    const priors = models.flatMap((model, index) => {
+      const spec = specs[index]
+      const full = nameOf(model)
+      const primary = { id: `p-${index}`, name: full, released: spec.priorsDate }
+      return spec.ambiguous
+        ? [primary, { id: `p-${index}-it`, name: `${full} Instruct`, released: spec.priorsDate }]
+        : [primary]
+    })
+
+    const releases = releasesOf(entries, priors)
+    entries.forEach((own, index) => {
+      const spec = specs[index]
+      const expected = spec.hasDate
+        ? spec.authoritative
+        : spec.makes == null && !spec.ambiguous
+          ? spec.priorsDate
+          : null
+      expect(releases.entry(own.id)?.releaseDate).toBe(expected)
+    })
+  },
+)
+
+it.prop([named, fc.constantFrom("0910", "1214"), isoDay])(
+  "does not backfill a dated build from an undated Priors model or an ambiguous snapshot name",
+  (model, buildDate, priorsDate) => {
+    const base = nameOf(model)
+    const build = `${base} ${buildDate}`
+    const datedBuild = releasesOf(
+      [entry("build", build, null)],
+      [{ id: "p-base", name: base, released: priorsDate }],
+    )
+    expect(datedBuild.entry("build")?.releaseDate).toBeNull()
+
+    const duplicate = releasesOf(
+      [entry("m1", base, null), entry("m2", base, null)],
+      [{ id: "p-base", name: base, released: priorsDate }],
+    )
+    expect(duplicate.entry("m1")?.releaseDate).toBeNull()
+    expect(duplicate.entry("m2")?.releaseDate).toBeNull()
   },
 )

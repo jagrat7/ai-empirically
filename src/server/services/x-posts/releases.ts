@@ -6,6 +6,7 @@ import { matcherFor, vendorTable } from "../usage/view"
 import { MEDIA_CATEGORIES, type MediaCategory } from "./examples"
 import type { OpenRouterModel } from "./open-router-models"
 import type { XPostsPayload } from "./post"
+import type { PriorsModel } from "./priors-models"
 
 /** One listing of a model: the app's own, or OpenRouter's until a source here has it. */
 export type Entry = {
@@ -145,7 +146,35 @@ function grouped(entries: ReadonlyArray<Entry>) {
   }
 }
 
-function build(board: Board, listed: ReadonlyArray<OpenRouterModel>) {
+/**
+ * Release dates from Priors for entries whose identity is unambiguous: one catalog entry matched
+ * strictly by name, claimed by a single Priors model.
+ */
+function priorsReleaseDates(
+  match: ReturnType<typeof matcherFor>,
+  priors: ReadonlyArray<PriorsModel>,
+) {
+  const claims = new Map<string, Array<PriorsModel>>()
+  for (const row of priors) {
+    const entry = match(row)
+    if (!entry || !sameName(entry.name, row.name)) continue
+    const list = claims.get(entry.id) ?? []
+    list.push(row)
+    claims.set(entry.id, list)
+  }
+
+  const dates = new Map<string, string>()
+  for (const [id, rows] of claims) {
+    if (rows.length === 1 && rows[0].released != null) dates.set(id, rows[0].released)
+  }
+  return dates
+}
+
+function build(
+  board: Board,
+  listed: ReadonlyArray<OpenRouterModel>,
+  priors: ReadonlyArray<PriorsModel>,
+) {
   const { entries: ours } = board
   const match = matcherFor(board)
   const vendors = vendorTable(board)
@@ -171,11 +200,14 @@ function build(board: Board, listed: ReadonlyArray<OpenRouterModel>) {
   }
 
   const scored = makesByEntry(board.variants)
+  const backfilled = priors.length > 0 ? priorsReleaseDates(match, priors) : null
   const entries = [
     ...ours.flatMap(({ id, name, vendor, releaseDate }): Array<Entry> => {
       const makes = scored.get(id)
       if (makes === undefined) return []
-      return [{ id, name, vendor, releaseDate, makes: makes ?? listedMakes.get(id) ?? null }]
+      const media = makes ?? listedMakes.get(id) ?? null
+      const dated = releaseDate ?? (media == null ? (backfilled?.get(id) ?? null) : null)
+      return [{ id, name, vendor, releaseDate: dated, makes: media }]
     }),
     ...unlisted.values(),
   ]
@@ -255,11 +287,18 @@ const built = new WeakMap<
   { listed: ReadonlyArray<OpenRouterModel>; releases: Releases }
 >()
 
+const NONE_PRIORS: ReadonlyArray<PriorsModel> = []
+
 /** The releases behind the app's models and those only OpenRouter `listed` so far. */
-export function releasesFrom(board: Board, listed: ReadonlyArray<OpenRouterModel>): Releases {
+export function releasesFrom(
+  board: Board,
+  listed: ReadonlyArray<OpenRouterModel>,
+  priors: ReadonlyArray<PriorsModel> = NONE_PRIORS,
+): Releases {
+  if (priors.length > 0) return build(board, listed, priors)
   const held = built.get(board.entries)
   if (held?.listed === listed) return held.releases
-  const releases = build(board, listed)
+  const releases = build(board, listed, NONE_PRIORS)
   built.set(board.entries, { listed, releases })
   return releases
 }

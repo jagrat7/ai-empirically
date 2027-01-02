@@ -43,7 +43,7 @@ export const currentReleases = createServerOnlyFn(async () =>
 
 /** Searches X, Bluesky and Hacker News for new examples of the most mentioned new models. Run daily through the discover route. */
 export const discoverPosts = createServerOnlyFn(async () =>
-  XPostsService.discover(await currentReleases()),
+  XPostsService.discover(await XPostsService.discoveryReleases(await snapshot())),
 )
 
 /**
