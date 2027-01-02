@@ -7,7 +7,7 @@ import { parseVercelExport, vercelBoard, type VercelModality, type VercelRow } f
 
 const NAMES = ["Alpha 1", "Beta 2", "Gamma 3", "Delta 4", "Other"]
 const MODALITIES: Array<VercelModality> = ["text", "image", "video"]
-const METRICS = { text: "tokens", image: "imageCount", video: "videoCount" }
+const METRICS = ["tokens", "requests", "spend", "imageCount", "videoCount"] as const
 
 function date(step: number) {
   return new Date(Date.UTC(2026, 10, 1 + step)).toISOString().slice(0, 10)
@@ -119,20 +119,42 @@ it.prop([
     fc.record({
       date: fc.constantFrom(date(0), date(1)),
       name: fc.constantFrom(...NAMES),
-      metric: fc.constantFrom("tokens", "requests", "spend", "imageCount", "videoCount"),
+      metric: fc.constantFrom(...METRICS),
       share_percent: fc.double({ min: -50, max: 150, noNaN: true }),
     }),
   ),
-  modality,
-])("takes only the modality's own metric, with shares held to 0 and 100", (rows, which) => {
-  const parsed = parseVercelExport({ rows }, which)
+  fc.constantFrom(...METRICS),
+])("keeps each metric's shares separate and holds them to 0 and 100", (rows, metric) => {
+  const parsed = parseVercelExport({ rows }).get(metric) ?? []
 
-  expect(parsed).toHaveLength(rows.filter((row) => row.metric === METRICS[which]).length)
-  for (const row of parsed) {
-    expect(row.share).toBeGreaterThanOrEqual(0)
-    expect(row.share).toBeLessThanOrEqual(100)
-  }
+  expect(parsed).toEqual(
+    rows
+      .filter((row) => row.metric === metric)
+      .map(({ date: day, name, share_percent }) => ({
+        date: day,
+        name,
+        share: Math.max(0, Math.min(100, share_percent)),
+      })),
+  )
 })
+
+it.prop([fc.constantFrom("requests", "spend"), fc.integer({ min: 2, max: 99 })])(
+  "keeps an unpublished date as a gap and includes an Other-only day in the average",
+  (metric, share) => {
+    const board = vercelBoard(
+      [
+        { date: date(0), name: "Alpha 1", share },
+        { date: date(0), name: "Other", share: 100 - share },
+        { date: date(2), name: "Other", share: 100 },
+      ],
+      metric,
+    )
+    expect(board?.days).toEqual([date(0), date(1), date(2)])
+    expect(board?.window).toEqual({ from: date(0), to: date(2) })
+    expect(board?.rows[0].series).toEqual([share, null, null])
+    expect(board?.rows[0].value).toBe(share / 2)
+  },
+)
 
 it.prop([
   fc.array(

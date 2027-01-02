@@ -13,6 +13,10 @@ import {
 } from "@antithesishq/bombadil/browser"
 import { defaultActions } from "@antithesishq/bombadil/browser/defaults"
 
+import {
+  VERCEL_TEXT_USAGE_METRICS,
+  VERCEL_TEXT_USAGE_UNITS,
+} from "../../src/packages/contracts/usage.ts"
 import { CHART_VIEWS, isChartView } from "../../src/ui/lib/chart-views.ts"
 import { METRIC_CONFIG, METRICS } from "../../src/ui/lib/metrics.ts"
 
@@ -141,6 +145,7 @@ const page = extract((state) => {
     return section?.tagName === "SECTION" ? [section] : []
   })
   const sortMenu = document.querySelector('[data-slot="select-trigger"][aria-label="Sort posts"]')
+  const usageMetric = document.querySelector('[aria-label="Usage metric"][data-metrics]')
   const plotText = Array.from(
     document.querySelectorAll("svg.ts-chart text"),
     (text) => text.textContent ?? "",
@@ -199,6 +204,12 @@ const page = extract((state) => {
 
   return {
     path: url.pathname,
+    usageMetric: usageMetric && {
+      requested: url.searchParams.get("metric") ?? "tokens",
+      available: (usageMetric.getAttribute("data-metrics") ?? "").split(" "),
+      selected: usageMetric.textContent?.trim().toLowerCase(),
+      unit: document.querySelector("[data-usage-unit]")?.getAttribute("data-usage-unit") ?? null,
+    },
     view: url.searchParams.get("view"),
     logInLink: url.searchParams.has("log") || url.searchParams.has("linear"),
     savedView: typeof saved.view === "string" ? saved.view : null,
@@ -583,6 +594,26 @@ export const chartSettles = always(
   ),
 )
 
+/** The URL, Vercel metric picker and visible board agree whenever the metric is available. */
+export const usageMetricMatchesLink = always(
+  now(() => page.current.path === "/usage" && page.current.usageMetric != null).implies(
+    eventually(() => {
+      const metric = page.current.usageMetric
+      if (page.current.path !== "/usage" || metric == null) return true
+      const expected = VERCEL_TEXT_USAGE_METRICS.find(
+        (choice) =>
+          choice ===
+          (metric.available.includes(metric.requested) ? metric.requested : metric.available[0]),
+      )
+      return (
+        expected != null &&
+        metric.selected === expected &&
+        metric.unit === VERCEL_TEXT_USAGE_UNITS[expected]
+      )
+    }).within(5, "seconds"),
+  ),
+)
+
 const PAIRS: Array<[string, string]> = METRICS.flatMap((x, index) =>
   METRICS.slice(index + 1, index + 4).map((y): [string, string] => [x, y]),
 )
@@ -616,6 +647,8 @@ const LINKS = PAIRS.flatMap(([x, y], index) => {
     `/?category=${encodeURIComponent(JSON.stringify(["image", "coding"]))}`,
     `/?category=${encodeURIComponent(JSON.stringify([]))}`,
     `/usage?category=${encodeURIComponent(JSON.stringify(["coding", "image"]))}`,
+    "/usage?via=vercel&metric=requests",
+    "/usage?via=vercel&metric=spend",
     "/examples?sort=oldest",
     `/examples?category=image&models=${encodeURIComponent(JSON.stringify(["claude-opus-5-5"]))}`,
     `/examples?models=${encodeURIComponent(JSON.stringify(["claude-fable-5-2", "gpt-6-2-sol"]))}`,

@@ -4,6 +4,11 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { z } from "zod"
 
+import {
+  VERCEL_TEXT_USAGE_METRICS,
+  VERCEL_TEXT_USAGE_UNITS,
+  type VercelTextUsageMetric,
+} from "#/packages/contracts"
 import type {
   RankedBoard,
   RankedRow,
@@ -43,8 +48,10 @@ import {
   categoriesWithout,
   chooseBoard,
   isUsageMeasure,
+  isVercelTextBoard,
   OPENING_BOARD,
   usageBoardQuery,
+  usageMetricBoard,
   usageQuery,
   type UsageMeasure,
   type ViaOption,
@@ -64,6 +71,7 @@ const usageSearchSchema = z.object({
   ),
   measure: z.catch(z.optional(z.custom<UsageMeasure>(isUsageMeasure)), undefined),
   via: z.catch(z.optional(z.string()), undefined),
+  metric: z.catch(z.optional(z.enum(VERCEL_TEXT_USAGE_METRICS)), undefined),
   models: z.catch(
     z.pipe(
       z.transform((value: unknown) => (typeof value === "string" ? [value] : value)),
@@ -92,6 +100,12 @@ const MEASURES = [
   { measure: "api", label: "API usage", Icon: RiCodeSSlashLine },
   { measure: "mentions", label: "Mentions", Icon: RiChat3Line },
 ] as const
+
+const METRIC_LABELS = {
+  tokens: "Tokens",
+  requests: "Requests",
+  spend: "Spend",
+} satisfies Record<VercelTextUsageMetric, string>
 
 /**
  * A segment of the switch: muted at rest, and the pick raised on the card colour. Under 384px the
@@ -138,10 +152,20 @@ function UsagePage() {
   const navigate = Route.useNavigate()
   const [query, setQuery] = useState("")
   const choice = chooseBoard(view, search)
-  const boards = useSuspenseQueries({
+  const loaded = useSuspenseQueries({
     queries: choice.boards.map(usageBoardQuery),
     combine: (results) => results.flatMap((result) => result.data ?? []),
   })
+  const vercelText = loaded.find(isVercelTextBoard)
+  const units = new Set([
+    vercelText?.unit,
+    ...(vercelText?.alternatives?.map((board) => board.unit) ?? []),
+  ])
+  const metrics = VERCEL_TEXT_USAGE_METRICS.filter((metric) =>
+    units.has(VERCEL_TEXT_USAGE_UNITS[metric]),
+  )
+  const metric = metrics.find((available) => available === search.metric) ?? metrics[0]
+  const boards = loaded.map((board) => usageMetricBoard(board, metric))
   usePrefetchedBoards(view)
   const models = new Map((view?.models ?? []).map((model) => [model.id, model]))
   const sources = new Map((view?.sources ?? []).map((source) => [source.name, source]))
@@ -200,7 +224,11 @@ function UsagePage() {
             onValueChange={(values) => {
               const next = values[0]
               if (isUsageMeasure(next)) {
-                update({ measure: next === "api" ? undefined : next, via: undefined })
+                update({
+                  measure: next === "api" ? undefined : next,
+                  via: undefined,
+                  metric: undefined,
+                })
               }
             }}
             className="bg-foreground/6 rounded-md p-0.5"
@@ -231,8 +259,32 @@ function UsagePage() {
             options={choice.options}
             value={choice.via}
             sources={sources}
-            onChange={(via) => update({ via: via === "all" ? undefined : via })}
+            onChange={(via) => update({ via: via === "all" ? undefined : via, metric: undefined })}
           />
+          {metric != null && metrics.length > 1 ? (
+            <Select
+              value={metric}
+              onValueChange={(next) => {
+                if (next != null) update({ metric: next === "tokens" ? undefined : next })
+              }}
+            >
+              <SelectTrigger
+                aria-label="Usage metric"
+                data-metrics={metrics.join(" ")}
+                size="lg"
+                className="text-foreground hover:border-input hover:bg-muted! border-transparent bg-transparent! px-2 shadow-none max-[24rem]:px-1 max-[24rem]:text-xs"
+              >
+                <SelectValue>{METRIC_LABELS[metric]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false} align="start">
+                {metrics.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {METRIC_LABELS[value]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
           <Separator orientation="vertical" className="h-7 self-center max-lg:hidden" />
           <ModelPicker
             models={offered}
@@ -254,7 +306,7 @@ function UsagePage() {
         <div className="mx-auto flex w-full max-w-248 flex-col gap-10">
           {boards.map((board, place) => (
             <UsageBoard
-              key={`${board.source}:${board.kind}:${board.category ?? ""}`}
+              key={`${board.source}:${board.kind}:${board.category ?? ""}:${board.unit}`}
               place={place}
               board={board}
               rows={rowsOf(board)}
