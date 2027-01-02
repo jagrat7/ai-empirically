@@ -11,6 +11,10 @@ import terminalBenchFixture from "./fixtures/terminal-bench.json"
 import terminalBenchScienceFixture from "./fixtures/terminal-bench-science.json"
 import modelsDevFixture from "./fixtures/models-dev.json"
 import modelsDevListingFixture from "./fixtures/models-dev-listing.json"
+import frontierMathFixture from "./fixtures/frontier-math.json"
+import gpqaDiamondFixture from "./fixtures/gpqa-diamond.json"
+import chessPuzzlesFixture from "./fixtures/chess-puzzles.json"
+import mirrorCodeFixture from "./fixtures/mirror-code.json"
 import arcPrizeFixture from "./fixtures/arc-prize.json"
 import cursorBenchFixture from "./fixtures/cursor-bench.json"
 import frontierCodeFixture from "./fixtures/frontier-code.json"
@@ -45,6 +49,10 @@ export const fixtures = {
   cursorBench: cursorBenchFixture,
   frontierCode: frontierCodeFixture,
   reactBench: reactBenchFixture,
+  frontierMath: frontierMathFixture,
+  gpqaDiamond: gpqaDiamondFixture,
+  chessPuzzles: chessPuzzlesFixture,
+  mirrorCode: mirrorCodeFixture,
   arcPrize: arcPrizeFixture,
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON widens reasoning modes to string; editions.integration.test.ts checks it against a fresh read
   automationBench: automationBenchFixture as CachedPayload<AutomationBenchPayload>,
@@ -113,6 +121,10 @@ export function allFixtureInputs(): AggregatorInputs {
       ProvidersService.metricSources.terminalBenchScience,
       fixtures.terminalBenchScience,
     ),
+    metricSourceInput(ProvidersService.metricSources.frontierMath, fixtures.frontierMath),
+    metricSourceInput(ProvidersService.metricSources.gpqaDiamond, fixtures.gpqaDiamond),
+    metricSourceInput(ProvidersService.metricSources.chessPuzzles, fixtures.chessPuzzles),
+    metricSourceInput(ProvidersService.metricSources.mirrorCode, fixtures.mirrorCode),
     metricSourceInput(ProvidersService.metricSources.modelsDevListing, fixtures.modelsDevListing),
   )
   return inputs

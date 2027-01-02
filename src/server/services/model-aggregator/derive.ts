@@ -33,6 +33,7 @@ import {
 } from "./metadata"
 import { editionId } from "../providers/editions"
 import { ProvidersService } from "../providers"
+import { epochBoards } from "../providers/priors/epoch"
 
 /** One model as one source lists it, before it joins other sources. */
 type SourceModel = {
@@ -252,7 +253,9 @@ function entryId(cluster: Cluster) {
   if (catalogMember) return normalizeId(catalogMember.id)
 
   const sources = sourcesOf(cluster)
-  return cluster.members
+  // Priors shortens some model IDs. Preserve saved links when it joins an existing entry.
+  const existing = cluster.members.filter((member) => !Object.hasOwn(epochBoards, member.source))
+  return (existing.length ? existing : cluster.members)
     .filter((member) => isMetricSource(member.source) && !defersToBoard(member.source, sources))
     .map((member) => normalizeId(member.id))
     .toSorted()[0]

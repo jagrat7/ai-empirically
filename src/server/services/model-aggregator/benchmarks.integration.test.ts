@@ -37,8 +37,13 @@ it("keeps the baseline and model additions across instances, unchanged checks, s
   const store = await seededStore(clock)
   const cache = new SourceCache(store, () => clock.now)
   const stamp = () => new Date(clock.now).toISOString()
-  const fetch = vi.fn<() => Promise<Response>>()
-  vi.stubGlobal("fetch", fetch)
+  let currentFeed = feed(["Model X"], 0)
+  let offline = false
+  vi.stubGlobal("fetch", async (url: string) =>
+    !offline && url.endsWith("/data.json")
+      ? Response.json(currentFeed)
+      : new Response(null, { status: 503 }),
+  )
   const check = async () => {
     // The other feeds are current throughout this exercise.
     for (const source of sources) {
@@ -49,7 +54,8 @@ it("keeps the baseline and model additions across instances, unchanged checks, s
     return report.benchmarks.find(({ source }) => source === frontier.name)!
   }
   const refresh = async (payload: ReturnType<typeof feed>) => {
-    fetch.mockResolvedValueOnce(Response.json(payload))
+    currentFeed = payload
+    offline = false
     await cache.refreshNow(frontier)
     return check()
   }
@@ -83,7 +89,7 @@ it("keeps the baseline and model additions across instances, unchanged checks, s
   const stale = await refresh(feed(initial, 0.5))
   expect(stale.action).toBe("removal-review")
   clock.now += frontier.refreshWindowMs * BENCHMARK_OVERDUE_WINDOWS + 1
-  fetch.mockImplementation(async () => new Response(null, { status: 503 }))
+  offline = true
   expect(await check()).toMatchObject({
     status: "overdue",
     action: "repair",
