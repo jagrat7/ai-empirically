@@ -114,6 +114,8 @@ Instances share parts in one Redis hash per deploy: an `index` field naming the 
 
 The view is built once and kept until the snapshot or a source's payload changes. The page's HTML carries an index, which names every board and holds the models, one logo per vendor and the credits, plus only the boards on screen. The browser downloads the other boards when it is first idle, so a switch to one is instant. A move to Usage from another page asks for the index and the opening board together, not one after the other.
 
+Vercel's text export supplies token, request and spend shares in one response. The Usage page downloads all three with the Vercel text board and keeps the chosen metric in the link. Each board averages its own daily shares over up to seven published UTC days. The daily charts leave gaps for unlisted shares, which contribute zero to the ranking average. Request and spend changes require two complete weeks of reported shares for that model.
+
 ## Crawlers
 
 `public/robots.txt` keeps crawlers off `/examples?…`. The page's filters combine into endless addresses for the same posts, and in December 2026 crawlers following them made up nine in ten requests and slowed every page. The model filters on Examples are buttons, not links, for the same reason. The bots that preview a shared link are still let in.

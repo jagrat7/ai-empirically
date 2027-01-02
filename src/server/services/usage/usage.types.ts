@@ -1,3 +1,5 @@
+import type { VERCEL_TEXT_USAGE_UNITS } from "#/packages/contracts"
+
 import type { SourceDefinition } from "../providers"
 
 /** Every usage source the page knows how to credit and draw. */
@@ -8,7 +10,10 @@ export type UsageKind = "api" | "mentions"
 /** The Graphs page's category keys that usage can be split by; null on a board means every model. */
 export type UsageCategory = "coding" | "image" | "video" | "text-to-speech" | "speech-to-text"
 
-export type UsageUnit = "tokenShare" | "generationShare" | "posts"
+export type UsageUnit =
+  | (typeof VERCEL_TEXT_USAGE_UNITS)[keyof typeof VERCEL_TEXT_USAGE_UNITS]
+  | "generationShare"
+  | "posts"
 
 export type UsageRow = {
   /** The source's own model id. */
@@ -129,6 +134,9 @@ export type UsageView = {
 
 /** What tells one board from another. */
 export type UsageBoardKey = Pick<RankedBoard, "source" | "kind" | "category">
+
+/** Metrics for the same source and category travel with the default board. */
+export type UsageBoardResponse = RankedBoard & { alternatives?: Array<RankedBoard> }
 
 /** The view with its boards only named, so the page downloads the ones it shows. */
 export type UsageIndex = Omit<UsageView, "boards"> & { boards: Array<UsageBoardKey> }

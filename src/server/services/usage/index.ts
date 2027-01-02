@@ -3,6 +3,7 @@ import { sharedSourceCache } from "../cache/cache"
 import { USAGE_SOURCES } from "./sources"
 import type {
   UsageBoardKey,
+  UsageBoardResponse,
   UsageBoards,
   UsageCatalog,
   UsageIndex,
@@ -95,21 +96,24 @@ export const UsageService = {
   /** The view with its boards only named. */
   async index(request: ViewRequest): Promise<UsageIndex> {
     const view = await UsageService.view(request)
+    const keys = view.boards.map(({ source, kind, category }) => ({ source, kind, category }))
     return {
       ...view,
-      boards: view.boards.map(({ source, kind, category }) => ({ source, kind, category })),
+      boards: [...new Map(keys.map((key) => [JSON.stringify(key), key])).values()],
     }
   },
 
   /** One board with its rows, or null once nothing publishes it. */
-  async board({ key, ...request }: ViewRequest & { key: UsageBoardKey }) {
+  async board({
+    key,
+    ...request
+  }: ViewRequest & { key: UsageBoardKey }): Promise<UsageBoardResponse | null> {
     const { boards } = await UsageService.view(request)
-    return (
-      boards.find(
-        (board) =>
-          board.source === key.source && board.kind === key.kind && board.category === key.category,
-      ) ?? null
+    const [primary, ...alternatives] = boards.filter(
+      (board) =>
+        board.source === key.source && board.kind === key.kind && board.category === key.category,
     )
+    return alternatives.length > 0 ? { ...primary, alternatives } : (primary ?? null)
   },
 }
 
@@ -118,6 +122,7 @@ export type {
   RankedRow,
   UsageBoard,
   UsageBoardKey,
+  UsageBoardResponse,
   UsageBoards,
   UsageCatalog,
   UsageCategory,

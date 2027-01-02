@@ -17,6 +17,7 @@ import {
   formatDay,
   formatUsage,
   formatWhole,
+  isVercelTextBoard,
   PEEK,
   valueTitle,
 } from "#/ui/lib/usage"
@@ -323,6 +324,7 @@ export function UsageBoard({
   const [fit, setFit] = useState(FALLBACK_FIT)
   const [panel, setPanel] = useState(0)
   const bySource = new Map(sources.map((source) => [source.name, source]))
+  const credit = isVercelTextBoard(board) ? bySource.get("vercel") : undefined
   const flat = board.cadence == null
   const grid = flat ? FLAT_GRID_CLASS : GRID_CLASS
   const top = board.rows[0]?.value || 1
@@ -462,8 +464,20 @@ export function UsageBoard({
   return (
     <section
       aria-label={valueTitle(board, (name) => bySource.get(name)?.displayName ?? name)}
+      data-usage-unit={board.unit}
       style={fitVar(fit, opened)}
     >
+      {credit?.attribution ? (
+        <div className="text-muted-foreground text-control mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-2 max-md:px-1 max-sm:text-xs">
+          <span>
+            Daily average · {formatDay(board.window.from)} – {formatDay(board.window.to)}
+          </span>
+          <a className="underline underline-offset-2" href={credit.href}>
+            {credit.attribution}
+          </a>
+          <span className="w-full">Unlisted shares count as zero in the average.</span>
+        </div>
+      ) : null}
       <div
         className={cn(
           grid,

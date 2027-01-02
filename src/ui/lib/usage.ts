@@ -6,12 +6,17 @@ import {
   api,
   type RankedBoard,
   type UsageBoardKey,
+  type UsageBoardResponse,
   type UsageChange,
   type UsageIndex,
   type UsageSourceName,
   type UsageUnit,
 } from "#/server/api"
-import { USAGE_WINDOW_DAYS } from "#/packages/contracts"
+import {
+  USAGE_WINDOW_DAYS,
+  VERCEL_TEXT_USAGE_UNITS,
+  type VercelTextUsageMetric,
+} from "#/packages/contracts"
 
 export const usageQuery = queryOptions({
   queryKey: ["usage"],
@@ -43,7 +48,18 @@ export type UsageSearch = {
   measure?: UsageMeasure
   /** A source's name, or "all" for the combined board. */
   via?: string
+  metric?: VercelTextUsageMetric
   models?: Array<string>
+}
+
+export function isVercelTextBoard(board: UsageBoardKey) {
+  return board.source === "vercel" && board.kind === "api" && board.category == null
+}
+
+export function usageMetricBoard(board: UsageBoardResponse, metric?: VercelTextUsageMetric) {
+  if (metric == null || !isVercelTextBoard(board)) return board
+  const unit = VERCEL_TEXT_USAGE_UNITS[metric]
+  return board.alternatives?.find((variant) => variant.unit === unit) ?? board
 }
 
 /** One entry of the "via" menu: the combined board or a source, and its boards here. */
@@ -185,11 +201,13 @@ export function valueTitle(board: RankedBoard, displayName: (source: UsageSource
     .join(" ")
   const what = {
     tokenShare: `Share of ${of} tokens`,
+    requestShare: `Share of ${of} requests`,
+    spendShare: `Share of ${of} spend`,
     generationShare: `Share of ${of} generations`,
     posts: "Posts",
   }[board.unit]
 
-  return `${what}, ${over}`
+  return isVercelTextBoard(board) ? what : `${what}, ${over}`
 }
 
 /** The column title over the changes. */

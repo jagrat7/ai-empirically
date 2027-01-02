@@ -23,12 +23,27 @@ export function meanOn(series: Series, days: ReadonlyArray<number>) {
  * that wasn't there from the start of the earlier stretch is new. Null without a series.
  */
 export function changeOf(
-  board: Pick<UsageBoard, "cadence" | "days" | "rows">,
+  board: Pick<UsageBoard, "cadence" | "days" | "rows" | "unit">,
   row: Pick<UsageRow, "series">,
 ): UsageChange | null {
   if (board.cadence == null || row.series == null) return null
 
   const width = board.cadence === "day" ? USAGE_WINDOW_DAYS : 1
+  if (board.unit === "requestShare" || board.unit === "spendShare") {
+    // Only compare complete weeks. An unlisted share may be in Other.
+    const values = row.series.slice(-2 * width)
+    if (values.length < 2 * width || values.some((value) => value == null)) return null
+    const before = meanOn(
+      values,
+      Array.from({ length: width }, (_, day) => day),
+    )
+    const recent = meanOn(
+      values,
+      Array.from({ length: width }, (_, day) => day + width),
+    )
+    return before && recent != null ? recent / before - 1 : null
+  }
+
   const days = daysWithData(
     board.rows.map((other) => other.series),
     board.days.length,

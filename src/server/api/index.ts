@@ -46,6 +46,7 @@ export type {
   RankedBoard,
   RankedRow,
   UsageBoardKey,
+  UsageBoardResponse,
   UsageCategory,
   UsageChange,
   UsageModel,

@@ -15,6 +15,7 @@ import { CountingStore } from "../cache/counting-store"
 import { seededStore, service, start } from "../model-aggregator/fixture-service"
 import { UsageService, type UsageCatalog, type UsageSource, type UsageSourceName } from "."
 import type { UsageBoard } from "./usage.types"
+import { VercelUsage } from "./vercel/vercel"
 
 type Ranking = {
   days: Array<string>
@@ -73,7 +74,7 @@ const DAYS = Array.from({ length: 2 * USAGE_WINDOW_DAYS }, (_, day) =>
 )
 
 /** What each source's site answers; a URL missing here fails as a server error. */
-const site = new Map<string, Ranking>()
+const site = new Map<string, unknown>()
 const requested: Array<string> = []
 
 const openRouter = new RankingSource(
@@ -221,6 +222,44 @@ describe("UsageService.board", () => {
         key: { source: "openRouter", kind: "api", category: "video" },
       }),
     ).toBeNull()
+  })
+
+  it("returns Vercel text metrics together and keeps combined usage denominated in tokens", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-04T12:00:00Z"))
+    const endpoint = "https://vercel.com/api/ai/leaderboard-export?format=json&dataset=models"
+    const url = (modality: string) =>
+      `${endpoint}&modality=${modality}&from=2026-10-04&to=2026-12-03`
+    site.set(url("text"), {
+      rows: DAYS.flatMap((date) => [
+        { date, name: "Kimi K3", metric: "tokens", share_percent: 12 },
+        { date, name: "Kimi K3", metric: "requests", share_percent: 30 },
+        ...(date === DAYS.at(-1)
+          ? [{ date, name: "Other", metric: "spend", share_percent: 100 }]
+          : [{ date, name: "Kimi K3", metric: "spend", share_percent: 70 }]),
+      ]).concat({ date: "2026-12-04", name: "Kimi K3", metric: "tokens", share_percent: 90 }),
+    })
+    site.set(url("image"), { rows: [] })
+    site.set(url("video"), { rows: [] })
+
+    const request = { catalog, sources: [new VercelUsage()] }
+    const key = { source: "vercel", kind: "api", category: null } as const
+    const index = await UsageService.index(request)
+    expect(index.boards).toEqual([{ ...key, source: "all" }, key])
+    expect(index.sources[0].attribution).toBe("Vercel AI Gateway, CC BY 4.0")
+    const tokenBoard = await UsageService.board({ ...request, key })
+    expect(tokenBoard).toMatchObject({
+      unit: "tokenShare",
+      window: { from: DAYS.at(-USAGE_WINDOW_DAYS), to: DAYS.at(-1) },
+      rows: [{ value: 12 }],
+      alternatives: [
+        { unit: "requestShare", rows: [{ value: 30, change: 0 }] },
+        { unit: "spendShare", rows: [{ value: 60, change: null }] },
+      ],
+    })
+    expect(tokenBoard?.alternatives?.[1].rows[0].series?.at(-1)).toBeNull()
+    const combined = await UsageService.board({ ...request, key: { ...key, source: "all" } })
+    expect(combined).toMatchObject({ unit: "tokenShare", rows: [{ value: 12 }] })
+    expect(requested).toEqual([url("text"), url("image"), url("video")])
   })
 })
 
