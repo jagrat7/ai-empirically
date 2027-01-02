@@ -23,6 +23,7 @@ import {
   type SubmitOptions,
 } from "./library"
 import { OpenRouterModels, type OpenRouterModel } from "./open-router-models"
+import { readPriorsModels } from "./priors-models"
 import { refreshPosts, type RefreshScope } from "./refresh"
 import { releasesFrom, type Releases } from "./releases"
 import { examplesView } from "./view"
@@ -64,6 +65,15 @@ export const XPostsService = {
   async releases(snapshot: ModelSnapshot): Promise<Releases> {
     const cached = await sharedSourceCache().read(openRouterModels, runInBackground)
     return releasesFrom(snapshot, cached?.payload.rows ?? NONE_LISTED)
+  },
+
+  /** Releases for scheduled discovery, backfilling missing text release dates from Priors. */
+  async discoveryReleases(snapshot: ModelSnapshot): Promise<Releases> {
+    const [cached, priors] = await Promise.all([
+      sharedSourceCache().read(openRouterModels, runInBackground),
+      readPriorsModels(),
+    ])
+    return releasesFrom(snapshot, cached?.payload.rows ?? NONE_LISTED, priors)
   },
 
   /** Finds new example posts on X, Bluesky and Hacker News; the examples show them straight away. */

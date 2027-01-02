@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+
 import { encode } from "jpeg-js"
 import { PNG } from "pngjs"
 import { fc, it } from "@fast-check/vitest"
@@ -14,8 +17,12 @@ import {
   STARVED_OUTPUTS,
 } from "#/packages/contracts"
 import { MemoryStore, SourceCache, useSourceCache } from "../cache/cache"
+import type { ModelSnapshot } from "../model-aggregator"
+import { ProvidersService } from "../providers"
 import { XPostsService } from "./index"
+import { forgetPriorsModels } from "./priors-models"
 import { releasesOf } from "./test-releases"
+import { trendingReleases } from "./trending"
 import { forgetView } from "./view"
 import type { Database } from "../db/client"
 import { posts, seenPosts } from "../db/schema"
@@ -68,6 +75,7 @@ beforeEach(async () => {
   ;({ db } = await useTestDatabase())
   useSourceCache(new SourceCache(new MemoryStore()))
   forgetView()
+  forgetPriorsModels()
   network.reset()
   vi.stubGlobal("fetch", fetch)
   network.bluesky.set(
@@ -683,4 +691,212 @@ it("replays a post under the release that got it, and times a release from its l
 
   await discover(releasesOf([runs[0], { ...vega, releaseDate: "2026-11-25" }]), DISCOVERED_AT)
   expect((await replayed()).get("Vega 3")).toMatchObject({ released: "2026-11-25", daysToFirst: 7 })
+})
+
+function emptySnapshot(
+  entries: ModelSnapshot["entries"],
+  boards: Partial<Record<keyof ModelSnapshot["variants"], Array<string>>>,
+): ModelSnapshot {
+  return {
+    entries,
+    logos: {},
+    editions: [],
+    fetchedAt: { ...ProvidersService.record(() => null), modelsDev: null },
+    variants: ProvidersService.record((board) =>
+      (boards[board] ?? []).map((entryId) => ({
+        entryId,
+        mode: "on" as const,
+        level: "high",
+        effortOrder: 1,
+        metrics: {},
+      })),
+    ),
+  }
+}
+
+it("backfills undated text release dates only during discovery without touching visitor releases, existing dates or media models", async () => {
+  network.bluesky.clear()
+  const rkey = "3n3lxewjofable2"
+  const view = blueskyView(DID, "artist.bsky.social", rkey, {
+    thumb: CLIP,
+    width: 1920,
+    height: 1080,
+  })
+  network.bluesky.set(`${DID}/${rkey}`, {
+    ...view,
+    likeCount: 20,
+    record: {
+      ...view.record,
+      text: "Built a playable synth with Fable 5.2 in one shot",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    },
+  })
+  network.jev = novaAnswers({ coding: 0.95 })
+  network.priors.models.push(
+    { id: "claude-fable-5.2", name: "Fable 5.2", lab: "anthropic", released: "2026-11-09" },
+    { id: "claude-opus-5.5", name: "Opus 5.5", lab: "anthropic", released: "2026-01-01" },
+    { id: "veo-4", name: "Veo 4", lab: "google", released: "2025-01-01" },
+  )
+
+  const snap = emptySnapshot(
+    [
+      {
+        id: "claude-fable-5-2",
+        name: "Claude Fable 5.2",
+        vendor: "anthropic",
+        releaseDate: null,
+        hue: null,
+      },
+      {
+        id: "claude-opus-5-5",
+        name: "Claude Opus 5.5",
+        vendor: "anthropic",
+        releaseDate: "2026-09-22",
+        hue: null,
+      },
+      { id: "veo-4", name: "Veo 4", vendor: "google", releaseDate: null, hue: null },
+    ],
+    { arena: ["claude-fable-5-2", "claude-opus-5-5"], designArenaVideo: ["veo-4"] },
+  )
+
+  const visitor = await XPostsService.releases(snap)
+  expect(network.requested.filter((url) => url.includes("mypriors.com"))).toEqual([])
+  expect(visitor.entry("claude-fable-5-2")?.releaseDate).toBeNull()
+  const before = await discover(visitor, DISCOVERED_AT)
+  expect(before.trending.map(({ model }) => model)).not.toContain("Claude Fable 5.2")
+
+  const discovery = await XPostsService.discoveryReleases(snap)
+  expect(discovery.entry("claude-fable-5-2")?.releaseDate).toBe("2026-11-09")
+  expect(discovery.entry("claude-opus-5-5")?.releaseDate).toBe("2026-09-22")
+  expect(discovery.entry("veo-4")?.releaseDate).toBeNull()
+
+  const after = await discover(discovery, DISCOVERED_AT)
+  expect(after).toMatchObject({
+    accepted: [{ model: "claude-fable-5-2", category: "coding" }],
+    broken: [],
+  })
+  expect(after.trending).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ model: "Claude Fable 5.2", found: 1, outputs: 1, kept: 1 }),
+    ]),
+  )
+})
+
+it("caches Priors model metadata by status version and ETag, and fails open when Priors is unavailable", async () => {
+  const snap = emptySnapshot(
+    [
+      {
+        id: "claude-fable-5-2",
+        name: "Claude Fable 5.2",
+        vendor: "anthropic",
+        releaseDate: null,
+        hue: null,
+      },
+    ],
+    { arena: ["claude-fable-5-2"] },
+  )
+  network.priors.models.push({
+    id: "claude-fable-5.2",
+    name: "Fable 5.2",
+    lab: "anthropic",
+    released: "2026-11-09",
+  })
+
+  const first = await XPostsService.discoveryReleases(snap)
+  expect(first.entry("claude-fable-5-2")?.releaseDate).toBe("2026-11-09")
+  expect(network.requested.filter((url) => url.endsWith("/api/v1/models"))).toHaveLength(1)
+
+  const second = await XPostsService.discoveryReleases(snap)
+  expect(second.entry("claude-fable-5-2")?.releaseDate).toBe("2026-11-09")
+  expect(network.requested.filter((url) => url.endsWith("/api/v1/models"))).toHaveLength(1)
+
+  network.priors.version = "v2"
+  const revalidated = await XPostsService.discoveryReleases(snap)
+  expect(revalidated.entry("claude-fable-5-2")?.releaseDate).toBe("2026-11-09")
+  expect(network.requested.filter((url) => url.endsWith("/api/v1/models"))).toHaveLength(2)
+
+  forgetPriorsModels()
+  network.priors.statusCode = 500
+  const statusFailed = await XPostsService.discoveryReleases(snap)
+  expect(statusFailed.entry("claude-fable-5-2")?.releaseDate).toBeNull()
+
+  network.priors.statusCode = 200
+  network.priors.modelsStatusCode = 500
+  const modelsFailed = await XPostsService.discoveryReleases(snap)
+  expect(modelsFailed.entry("claude-fable-5-2")?.releaseDate).toBeNull()
+})
+
+it("makes the 7 undated recent flagship text models in the committed snapshot eligible for discovery while preserving media counts and rejecting ambiguity", async () => {
+  const snapshotRows = readFileSync(
+    resolve("src/server/services/model-aggregator/__snapshots__/models.jsonl"),
+    "utf8",
+  )
+    .trim()
+    .split("\n")
+    .map((line) =>
+      z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          vendor: z.string().nullable(),
+          releaseDate: z.string().nullable(),
+          hue: z.number().nullable(),
+          shade: z.number().optional(),
+          runs: z.record(z.string(), z.array(z.string())),
+        })
+        .parse(JSON.parse(line)),
+    )
+
+  const snap = emptySnapshot(
+    snapshotRows.map(({ id, name, vendor, releaseDate, hue, shade }) => ({
+      id,
+      name,
+      vendor,
+      releaseDate,
+      hue,
+      ...(shade == null ? {} : { shade }),
+    })),
+    ProvidersService.record((source) =>
+      snapshotRows.filter((row) => source in row.runs).map((row) => row.id),
+    ),
+  )
+
+  network.priors.models.push(
+    { id: "claude-fable-5.2", name: "Fable 5.2", lab: "anthropic", released: "2026-11-09" },
+    { id: "gemini-4-carbon", name: "Gemini 4 Carbon", lab: "google", released: "2026-10-28" },
+    { id: "gemini-4-hydrogen", name: "Gemini 4 Hydrogen", lab: "google", released: "2026-11-12" },
+    { id: "gemini-4-neon", name: "Gemini 4 Neon", lab: "google", released: "2026-11-18" },
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", lab: "openai", released: "2026-11-17" },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", lab: "openai", released: "2026-11-17" },
+    { id: "gpt-6.3-astra", name: "GPT-6.3 Astra", lab: "openai", released: "2026-12-11" },
+    { id: "gemma-2-9b", name: "Gemma 2 9B", lab: "google", released: "2024-06-24" },
+    { id: "gemma-2-9b-it", name: "Gemma 2 9B IT", lab: "google", released: "2024-06-27" },
+    { id: "claude-opus-5.5", name: "Opus 5.5", lab: "anthropic", released: "2026-01-01" },
+  )
+
+  const asOf = Date.parse("2027-01-02T00:00:00Z")
+  const flagships = [
+    "claude-fable-5-2",
+    "gemini-4-carbon",
+    "gemini-4-hydrogen",
+    "gemini-4-neon",
+    "gpt-6-2-astra",
+    "gpt-6-2-sol",
+    "gpt-6-3-astra",
+  ]
+
+  const before = await XPostsService.releases(snap)
+  const beforeTrending = await trendingReleases(before.all, asOf, async () => 1)
+  const beforeIds = new Set(beforeTrending.map((release) => release.model.id))
+  expect(flagships.filter((id) => beforeIds.has(id))).toEqual([])
+
+  const after = await XPostsService.discoveryReleases(snap)
+  const afterTrending = await trendingReleases(after.all, asOf, async () => 1)
+  const afterIds = new Set(afterTrending.map((release) => release.model.id))
+  expect(flagships.filter((id) => afterIds.has(id))).toEqual(flagships)
+  expect(afterTrending.filter((release) => release.model.makes != null)).toHaveLength(
+    beforeTrending.filter((release) => release.model.makes != null).length,
+  )
+  expect(after.entry("gemma-2-9b-it")?.releaseDate).toBeNull()
+  expect(after.entry("claude-opus-5-5")?.releaseDate).toBe("2026-09-22")
 })

@@ -12,6 +12,18 @@ export const network = {
   hn: new Map<string, unknown>(),
   sites: new Map<string, { contentType: string; body: Buffer }>(),
   openRouter: new Array<ReturnType<typeof openRouterModel>>(),
+  priors: {
+    version: "v1",
+    etag: '"priors-v1"' as string | null,
+    statusCode: 200,
+    modelsStatusCode: 200,
+    models: new Array<{
+      id: string
+      name: string
+      lab?: string
+      released?: string | null
+    }>(),
+  },
   jev: (_body: unknown): unknown => {
     throw new Error("Jev isn't expected here")
   },
@@ -20,6 +32,11 @@ export const network = {
     for (const map of [this.x, this.bluesky, this.handles, this.hn, this.sites]) map.clear()
     this.requested.length = 0
     this.openRouter.length = 0
+    this.priors.version = "v1"
+    this.priors.etag = '"priors-v1"'
+    this.priors.statusCode = 200
+    this.priors.modelsStatusCode = 200
+    this.priors.models.length = 0
   },
 }
 
@@ -117,6 +134,28 @@ export async function fetch(input: string | URL | Request, init?: RequestInit) {
   const params = url.searchParams
 
   if (url.host === "openrouter.ai") return json({ data: network.openRouter })
+  if (url.host === "mypriors.com") {
+    if (url.pathname === "/api/v1/status") {
+      if (network.priors.statusCode !== 200) {
+        return new Response("", { status: network.priors.statusCode })
+      }
+      return json({ version: network.priors.version })
+    }
+    if (url.pathname === "/api/v1/models") {
+      if (network.priors.modelsStatusCode !== 200) {
+        return new Response("", { status: network.priors.modelsStatusCode })
+      }
+      const headers = new Headers(init?.headers)
+      if (network.priors.etag && headers.get("if-none-match") === network.priors.etag) {
+        return new Response(null, { status: 304 })
+      }
+      return Response.json(
+        { models: network.priors.models },
+        { headers: network.priors.etag ? { etag: network.priors.etag } : {} },
+      )
+    }
+    return missing()
+  }
   if (url.host === "api.fxtwitter.com") {
     const status = network.x.get(url.pathname.split("/").at(-1) ?? "")
     return status ? json({ code: 200, status }) : missing()
