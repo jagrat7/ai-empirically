@@ -82,6 +82,9 @@ const metricSources = {
   gpqaDiamond: new EpochProvider("gpqaDiamond"),
   chessPuzzles: new EpochProvider("chessPuzzles"),
   mirrorCode: new EpochProvider("mirrorCode"),
+  frontierMathTier4: new EpochProvider("frontierMathTier4"),
+  simpleQaVerified: new EpochProvider("simpleQaVerified"),
+  mysteryGamePuzzles: new EpochProvider("mysteryGamePuzzles"),
 }
 
 export type RegisteredProviderName = keyof typeof metricSources

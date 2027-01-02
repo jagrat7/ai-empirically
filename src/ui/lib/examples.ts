@@ -4,7 +4,7 @@ import type { CategoryKey } from "#/ui/lib/category-graphs"
 
 import { api, type ExamplePost, type ModelExamples } from "#/server/api"
 import { EXAMPLE_POSTS_PATH } from "#/packages/contracts"
-import { CATEGORY_GRAPHS } from "#/ui/lib/category-graphs"
+import { SHARED_CATEGORY_GRAPHS } from "#/ui/lib/category-graphs"
 
 /** Verbatim passages from the screenshots. Key by image so a replacement never inherits a quote. */
 export const WRITING_EXCERPTS = new Map([
@@ -170,7 +170,7 @@ export function exampleSections(examples: ModelExamples | null, search: Examples
   const groups = groupsAbout(examples, pickedModels(examples, search))
   const order = new Map(examples?.order.map((post) => [post.id, post]))
 
-  return CATEGORY_GRAPHS.flatMap((graph) => {
+  return SHARED_CATEGORY_GRAPHS.flatMap((graph) => {
     if (open.length > 0 && !open.includes(graph.key)) return []
     const own = groups.filter((group) => group.category === graph.key)
     if (own.length === 0) return []

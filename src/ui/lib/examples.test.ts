@@ -4,7 +4,7 @@ import { describe, expect } from "vitest"
 import type { ModelExamples } from "#/server/api"
 import type { CategoryKey } from "#/ui/lib/category-graphs"
 
-import { CATEGORY_GRAPHS } from "#/ui/lib/category-graphs"
+import { SHARED_CATEGORY_GRAPHS } from "#/ui/lib/category-graphs"
 import {
   chartExamples,
   exampleSections,
@@ -17,7 +17,7 @@ import {
 } from "#/ui/lib/examples"
 
 const MODELS = ["alpha", "beta", "gamma", "delta", "epsilon"]
-const CATEGORIES = CATEGORY_GRAPHS.slice(0, 3).map((graph) => graph.key)
+const CATEGORIES = SHARED_CATEGORY_GRAPHS.slice(0, 3).map((graph) => graph.key)
 
 type Group = Omit<ModelExamples["groups"][number], "label">
 

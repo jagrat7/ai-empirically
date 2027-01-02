@@ -84,8 +84,11 @@ const SOURCE_MARKS: Record<ProviderName, SourceMark> = {
     ],
   },
   frontierMath: EPOCH_MARK,
+  frontierMathTier4: EPOCH_MARK,
   gpqaDiamond: EPOCH_MARK,
+  simpleQaVerified: EPOCH_MARK,
   chessPuzzles: EPOCH_MARK,
+  mysteryGamePuzzles: EPOCH_MARK,
   mirrorCode: EPOCH_MARK,
   arcPrize: { src: "/benchmarks/arc-prize.png" },
   cursorBench: {

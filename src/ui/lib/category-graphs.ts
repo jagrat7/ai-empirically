@@ -13,6 +13,8 @@ export type CategoryGraph = {
   category: SourceCategory
   y: Metric
   x: Metric
+  /** Only Graphs offers this subject. */
+  graphOnly?: true
   /**
    * Model ids the graph always opens on, ahead of the strongest models, when its axes offer them.
    * They only change the opening selection, never a reader's own or linked picks.
@@ -55,9 +57,32 @@ export const CATEGORY_GRAPHS = [
   },
   { key: "agents", label: "Automation", category: "agents", y: "score", x: "cost" },
   { key: "reasoning", label: "Puzzles", category: "reasoning", y: "score", x: "cost" },
+  { key: "math", label: "Math", category: "math", y: "score", x: "price", graphOnly: true },
+  {
+    key: "science",
+    label: "Science",
+    category: "science",
+    y: "score",
+    x: "price",
+    graphOnly: true,
+  },
+  {
+    key: "knowledge",
+    label: "Knowledge",
+    category: "knowledge",
+    y: "score",
+    x: "price",
+    graphOnly: true,
+  },
+  { key: "games", label: "Games", category: "games", y: "score", x: "price", graphOnly: true },
   { key: "chat", label: "Writing", category: "preference", y: "score", x: "votes" },
   { key: "speed", label: "Speed", category: "market", y: "speed", x: "price" },
 ] as const satisfies ReadonlyArray<CategoryGraph>
+
+type SharedCategoryGraph = Exclude<(typeof CATEGORY_GRAPHS)[number], { graphOnly: true }>
+export const SHARED_CATEGORY_GRAPHS = CATEGORY_GRAPHS.filter(
+  (graph): graph is SharedCategoryGraph => !("graphOnly" in graph),
+)
 
 /** Every subject the row shows, so each can be given its own mark. */
 export type CategoryKey = (typeof CATEGORY_GRAPHS)[number]["key"]
@@ -72,15 +97,16 @@ export function graphSources(
   x: Metric,
   candidates: ReadonlyArray<ProviderName>,
   info: ProvidersInfo,
+  xCandidates = candidates,
 ): (GraphSearch & { xSource?: ProviderName; ySource: ProviderName }) | null {
-  const publishing = (metric: Metric) =>
-    candidates.filter((candidate) => metricProviders(metric, info).includes(candidate))
-  const both = publishing(y).find((candidate) => publishing(x).includes(candidate))
+  const scores = candidates.filter((candidate) => metricProviders(y, info).includes(candidate))
+  const other = xCandidates.filter((candidate) => metricProviders(x, info).includes(candidate))
+  const both = scores.find((candidate) => other.includes(candidate))
   if (both != null) {
     return { x, y, xSource: isTaskMetric(x) ? undefined : both, ySource: both }
   }
-  const [ySource] = publishing(y)
-  const [xSource] = publishing(x)
+  const [ySource] = scores
+  const [xSource] = other
   if (ySource == null || xSource == null || isTaskMetric(x)) return null
 
   return { x, y, xSource, ySource }
@@ -94,8 +120,15 @@ export function categoryGraphSearch(graph: CategoryGraph, info: ProvidersInfo): 
   const inCategory = [...metricProviders(graph.y, info), ...metricProviders(graph.x, info)].filter(
     (name) => info.sources[name].category === graph.category,
   )
+  const members = [...new Set(inCategory)]
 
-  return graphSources(graph.y, graph.x, [...new Set(inCategory)], info)
+  return graphSources(
+    graph.y,
+    graph.x,
+    members,
+    info,
+    graph.x === "price" ? metricProviders("price", info) : members,
+  )
 }
 
 /**
@@ -129,6 +162,13 @@ export function parseCategoryList(value: unknown): Array<CategoryKey> | undefine
   if (!Array.isArray(list)) return undefined
 
   return [...new Set(list.filter(isCategoryKey))]
+}
+
+/** Examples and Usage keep the subjects that have filters on those pages. */
+export function parseSharedCategoryList(value: unknown): Array<CategoryKey> | undefined {
+  return parseCategoryList(value)?.filter((key) =>
+    SHARED_CATEGORY_GRAPHS.some((graph) => graph.key === key),
+  )
 }
 
 /**

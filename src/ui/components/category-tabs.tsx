@@ -3,12 +3,16 @@ import type { RemixiconComponentType } from "@remixicon/react"
 import {
   RiArrowLeftSLine,
   RiArrowRightSLine,
+  RiBookOpenLine,
   RiChatVoiceLine,
   RiCloseLine,
+  RiFlaskLine,
+  RiGamepadLine,
   RiPuzzleLine,
   RiQuillPenLine,
   RiCodeSSlashLine,
   RiImageLine,
+  RiCalculatorLine,
   RiRobot2Line,
   RiSpeechToTextLine,
   RiSpeedUpLine,
@@ -22,7 +26,12 @@ import type { CategoryKey } from "#/ui/lib/category-graphs"
 
 import { SHIFT_HINT_DISMISSED_STORAGE_KEY } from "#/packages/contracts"
 import { buttonVariants } from "#/ui/components/ui/button"
-import { CATEGORY_GRAPHS, categoryGraphSearch, toggleCategory } from "#/ui/lib/category-graphs"
+import {
+  CATEGORY_GRAPHS,
+  SHARED_CATEGORY_GRAPHS,
+  categoryGraphSearch,
+  toggleCategory,
+} from "#/ui/lib/category-graphs"
 import { useProvidersInfo } from "#/ui/lib/use-providers-info"
 import { cn } from "#/ui/lib/utils"
 
@@ -38,6 +47,10 @@ const ICONS: Record<CategoryKey, RemixiconComponentType> = {
   coding: RiCodeSSlashLine,
   agents: RiRobot2Line,
   reasoning: RiPuzzleLine,
+  math: RiCalculatorLine,
+  science: RiFlaskLine,
+  knowledge: RiBookOpenLine,
+  games: RiGamepadLine,
   chat: RiQuillPenLine,
   speed: RiSpeedUpLine,
   image: RiImageLine,
@@ -269,8 +282,9 @@ export function CategoryTabs({
         }
         className="no-scrollbar flex justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8"
       >
-        {CATEGORY_GRAPHS.filter((graph) => only == null || only.includes(graph.key)).map(
-          (graph) => {
+        {(target === "graph" ? CATEGORY_GRAPHS : SHARED_CATEGORY_GRAPHS)
+          .filter((graph) => only == null || only.includes(graph.key))
+          .map((graph) => {
             const search = categoryGraphSearch(graph, info)
             const content = <ChipContent category={graph.key} label={graph.label} />
             const isOpen = open.includes(graph.key)
@@ -379,8 +393,7 @@ export function CategoryTabs({
                 {marks}
               </Link>
             )
-          },
-        )}
+          })}
       </nav>
       {hidden.before && <PageButton direction={-1} onPage={page} />}
       {hidden.after && <PageButton direction={1} onPage={page} />}

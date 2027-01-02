@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "#/ui/componen
 import { Tooltip, TooltipContent, TooltipTrigger } from "#/ui/components/ui/tooltip"
 import { CATEGORY_GRAPHS, graphSources } from "#/ui/lib/category-graphs"
 import { FOOTER_LINK_CLASS } from "#/ui/lib/layout-styles"
-import { METRIC_CONFIG } from "#/ui/lib/metrics"
+import { METRIC_CONFIG, metricProviders } from "#/ui/lib/metrics"
 import { useProvidersInfo } from "#/ui/lib/use-providers-info"
 import { usageQuery } from "#/ui/lib/usage"
 import { sourcesDialog } from "#/ui/lib/site-dialogs"
@@ -77,6 +77,10 @@ const SECTIONS: ReadonlyArray<{
     ],
   },
   { key: "reasoning", title: "Reasoning", graphs: [["score", "cost"]] },
+  { key: "math", title: "Math", graphs: [["score", "price"]] },
+  { key: "science", title: "Science", graphs: [["score", "price"]] },
+  { key: "knowledge", title: "Knowledge", graphs: [["score", "price"]] },
+  { key: "games", title: "Games", graphs: [["score", "price"]] },
   {
     key: "preference",
     title: "Human preference",
@@ -110,7 +114,13 @@ function groupGraph(
   members: ReadonlyArray<ProviderName>,
   info: ProvidersInfo,
 ) {
-  const search = graphSources(y, x, members, info)
+  const search = graphSources(
+    y,
+    x,
+    members,
+    info,
+    x === "price" ? metricProviders(x, info) : members,
+  )
   if (search == null) return null
 
   return { label: `${METRIC_CONFIG[y].label} × ${METRIC_CONFIG[x].label}`, search }

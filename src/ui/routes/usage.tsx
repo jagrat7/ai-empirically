@@ -32,9 +32,9 @@ import { ToggleGroup, ToggleGroupItem } from "#/ui/components/ui/toggle-group"
 import { UsageBoard, type RowLook } from "#/ui/components/usage-board"
 import { APP_NAME } from "#/ui/lib/app-meta"
 import {
-  CATEGORY_GRAPHS,
+  SHARED_CATEGORY_GRAPHS,
   isCategoryKey,
-  parseCategoryList,
+  parseSharedCategoryList,
   type CategoryKey,
 } from "#/ui/lib/category-graphs"
 import { logoDataUrl, vendorColor, vendorLabel } from "#/ui/lib/model-view"
@@ -51,13 +51,13 @@ import {
 } from "#/ui/lib/usage"
 import { whenIdle } from "#/ui/lib/when-idle"
 
-const CATEGORY_KEYS: ReadonlyArray<CategoryKey> = CATEGORY_GRAPHS.map((graph) => graph.key)
+const CATEGORY_KEYS: ReadonlyArray<CategoryKey> = SHARED_CATEGORY_GRAPHS.map((graph) => graph.key)
 
 const usageSearchSchema = z.object({
   /** The open chips in the order they were picked; absent, every model's board. */
   category: z.catch(
     z.pipe(
-      z.transform(parseCategoryList),
+      z.transform(parseSharedCategoryList),
       z.optional(z.array(z.custom<CategoryKey>(isCategoryKey))),
     ),
     undefined,
