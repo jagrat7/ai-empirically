@@ -88,7 +88,6 @@ function ChipContent({ category, label }: { category: CategoryKey; label: string
 const QUICK_PICKS = 3
 const QUICK_PICKS_MS = 1500
 const HINT_MS = 4000
-const PUZZLES_INDEX = CATEGORY_GRAPHS.findIndex((graph) => graph.key === "reasoning")
 
 function hintDismissed() {
   try {
@@ -145,6 +144,7 @@ export function CategoryTabs({
   const info = useProvidersInfo()
   const navigate = useNavigate()
   const row = useRef<HTMLElement>(null)
+  const width = useRef(0)
   const [hidden, setHidden] = useState({ before: false, after: false })
   const [hint, setHint] = useState(false)
   const lastPick = useRef<number | null>(null)
@@ -161,10 +161,32 @@ export function CategoryTabs({
     )
   }
 
+  /** Scrolls the chart's chip into view without moving the page, as scrollIntoView would. */
+  function reveal(nav: HTMLElement) {
+    const chip = nav.querySelector<HTMLElement>("[data-current]")
+    if (chip == null) return
+    const start = chip.offsetLeft
+    const end = start + chip.offsetWidth
+    // The arrows and their fade are the row's scroll padding; the row's own ends have none.
+    const fade = Number.parseFloat(getComputedStyle(nav).scrollPaddingLeft) || 0
+    const before = nav.scrollLeft + Math.min(fade, start)
+    const after = nav.scrollLeft + nav.clientWidth - Math.min(fade, nav.scrollWidth - end)
+    if (start >= before && end <= after) return
+    nav.scrollLeft = start - (nav.clientWidth - chip.offsetWidth) / 2
+  }
+
   // React 19 runs the returned cleanup instead of calling the ref with null.
   function watch(nav: HTMLElement) {
     row.current = nav
-    const observer = new ResizeObserver(() => measure(nav))
+    const observer = new ResizeObserver(() => {
+      // The controls set the row's width, and another chart can narrow them. The observer also
+      // reports on every render, which must not undo the reader's own paging.
+      if (nav.clientWidth !== width.current) {
+        width.current = nav.clientWidth
+        reveal(nav)
+      }
+      measure(nav)
+    })
     observer.observe(nav)
     for (const chip of nav.children) observer.observe(chip)
     return () => {
@@ -218,20 +240,10 @@ export function CategoryTabs({
     if (!dismissed.current) showHint()
   }
 
-  // A chip chosen past the row's edge or under its fade, or opened from a link, is scrolled into
-  // view, without moving the page the way scrollIntoView would.
+  // A chip chosen past the row's edge or under its arrows, or opened from a link, is scrolled
+  // into view.
   useEffect(() => {
-    const nav = row.current
-    const chip = nav?.querySelector<HTMLElement>("[data-current]")
-    if (nav == null || chip == null) return
-    const start = chip.offsetLeft
-    const end = start + chip.offsetWidth
-    // A phone's fade is the row's scroll padding; the row's own ends have none.
-    const fade = Number.parseFloat(getComputedStyle(nav).scrollPaddingLeft) || 0
-    const before = nav.scrollLeft + Math.min(fade, start)
-    const after = nav.scrollLeft + nav.clientWidth - Math.min(fade, nav.scrollWidth - end)
-    if (start >= before && end <= after) return
-    nav.scrollLeft = start - (nav.clientWidth - chip.offsetWidth) / 2
+    if (row.current != null) reveal(row.current)
   }, [current])
 
   /**
@@ -263,16 +275,11 @@ export function CategoryTabs({
 
   const movesChart = (next: ReadonlyArray<CategoryKey>) =>
     next.length > 0 && next.at(-1) !== current
-  const isGraph = target === "graph"
 
   return (
-    <div
-      className={cn(
-        "relative mx-auto mb-5 w-fit max-w-full shrink-0 max-sm:mb-3",
-        isGraph && "sm:mb-10 sm:max-w-[min(60rem,100%)]",
-        className,
-      )}
-    >
+    // Only as wide as its chips, so it centres while they fit. Once they don't, the row keeps
+    // one line and scrolls sideways from its first chip, as centring would cut that one off.
+    <div className={cn("relative mx-auto mb-5 w-fit max-w-full shrink-0 max-sm:mb-3", className)}>
       <nav
         ref={watch}
         onScroll={(event) => measure(event.currentTarget)}
@@ -286,22 +293,14 @@ export function CategoryTabs({
               ? "Usage by category"
               : "Examples by category"
         }
-        className={cn(
-          "no-scrollbar flex justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8",
-          // Keep the desktop shortcuts together over the chart, with Puzzles starting the
-          // second row. On a phone the same links form one horizontally scrolling strip.
-          isGraph &&
-            "sm:flex-wrap sm:gap-y-0 sm:overflow-visible sm:before:order-1 sm:before:basis-full sm:before:content-[''] sm:[&>[data-second-row]]:order-2 sm:[&>[data-second-row]]:mt-1 sm:max-[56rem]:[&>*]:px-1.5 sm:max-[56rem]:[&>*>svg]:hidden",
-        )}
+        className="no-scrollbar flex scroll-px-14 justify-center-safe gap-1 overflow-x-auto overscroll-x-contain max-sm:scroll-px-8"
       >
-        {(isGraph ? CATEGORY_GRAPHS : SHARED_CATEGORY_GRAPHS)
+        {(target === "graph" ? CATEGORY_GRAPHS : SHARED_CATEGORY_GRAPHS)
           .filter((graph) => only == null || only.includes(graph.key))
           .map((graph) => {
             const search = categoryGraphSearch(graph, info)
             const content = <ChipContent category={graph.key} label={graph.label} />
             const isOpen = open.includes(graph.key)
-            const secondRow =
-              isGraph && CATEGORY_GRAPHS.indexOf(graph) >= PUZZLES_INDEX ? "" : undefined
 
             // An open chip stays live whatever its data, so it can always be closed.
             if (
@@ -313,7 +312,6 @@ export function CategoryTabs({
                   key={graph.key}
                   aria-disabled="true"
                   title="No results right now"
-                  data-second-row={secondRow}
                   className={cn(TAB_CLASS, "text-muted-foreground/60")}
                 >
                   {content}
@@ -327,7 +325,6 @@ export function CategoryTabs({
             const chip = {
               "data-category": graph.key,
               "data-benchmarks": graph.category,
-              "data-second-row": secondRow,
               "data-open": isOpen ? "" : undefined,
               "data-current": isCurrent ? "" : undefined,
               // On the Graphs page the chart is the last chip's; elsewhere every open chip
