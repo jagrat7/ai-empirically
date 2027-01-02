@@ -685,15 +685,13 @@ function ComparePage() {
       className={cn(PAGE_FILL_CLASS, GRAPHS_PAGE_CLASS, "pt-5 pb-6 max-sm:pt-1.5 max-sm:pb-0")}
     >
       <h1 className="sr-only">Compare language models</h1>
-      {/* Side by side, the controls set the width and the tabs take it, paging past it, so the
-          two read as one block over the chart. Stacked, each keeps its own place in the page. */}
+      <CategoryTabs
+        open={open}
+        current={category}
+        unavailable={unavailableCategories}
+        className="max-sm:col-span-2 max-sm:row-start-1 max-sm:mb-1.5"
+      />
       <div className="contents min-[56rem]:mx-auto min-[56rem]:block min-[56rem]:w-fit min-[56rem]:max-w-full min-[56rem]:shrink-0">
-        <CategoryTabs
-          open={open}
-          current={category}
-          unavailable={unavailableCategories}
-          className="max-sm:col-span-2 max-sm:row-start-1 max-sm:mb-1.5 min-[56rem]:w-0 min-[56rem]:min-w-full"
-        />
         <AxisControls {...axisFields}>{picker}</AxisControls>
       </div>
       <AxesSheet disabled={controlsDisabled} onControlsSlot={setControlsSlot}>
