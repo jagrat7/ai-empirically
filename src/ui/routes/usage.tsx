@@ -261,41 +261,43 @@ function UsagePage() {
             sources={sources}
             onChange={(via) => update({ via: via === "all" ? undefined : via, metric: undefined })}
           />
-          {metric != null && metrics.length > 1 ? (
-            <Select
-              value={metric}
-              onValueChange={(next) => {
-                if (next != null) update({ metric: next === "tokens" ? undefined : next })
-              }}
-            >
-              <SelectTrigger
-                aria-label="Usage metric"
-                data-metrics={metrics.join(" ")}
-                size="lg"
-                className="text-foreground hover:border-input hover:bg-muted! border-transparent bg-transparent! px-2 shadow-none max-[24rem]:px-1 max-[24rem]:text-xs"
+          <div className="flex min-w-0 items-center gap-x-5 max-sm:w-full max-sm:items-start max-sm:gap-x-2">
+            {metric != null && metrics.length > 1 ? (
+              <Select
+                value={metric}
+                onValueChange={(next) => {
+                  if (next != null) update({ metric: next === "tokens" ? undefined : next })
+                }}
               >
-                <SelectValue>{METRIC_LABELS[metric]}</SelectValue>
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false} align="start">
-                {metrics.map((value) => (
-                  <SelectItem key={value} value={value}>
-                    {METRIC_LABELS[value]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : null}
-          <Separator orientation="vertical" className="h-7 self-center max-lg:hidden" />
-          <ModelPicker
-            models={offered}
-            selected={picked}
-            onChange={(next) => update({ models: next.length > 0 ? next : undefined })}
-            onQueryChange={setQuery}
-            shortcut
-            emptyMeansAll
-            placeholder="Search models"
-            className="w-75 max-sm:w-full"
-          />
+                <SelectTrigger
+                  aria-label="Usage metric"
+                  data-metrics={metrics.join(" ")}
+                  size="lg"
+                  className="text-foreground hover:border-input hover:bg-muted! border-transparent bg-transparent! px-2 shadow-none max-[24rem]:px-1 max-[24rem]:text-xs"
+                >
+                  <SelectValue>{METRIC_LABELS[metric]}</SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false} align="start">
+                  {metrics.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {METRIC_LABELS[value]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+            <Separator orientation="vertical" className="h-7 self-center max-lg:hidden" />
+            <ModelPicker
+              models={offered}
+              selected={picked}
+              onChange={(next) => update({ models: next.length > 0 ? next : undefined })}
+              onQueryChange={setQuery}
+              shortcut
+              emptyMeansAll
+              placeholder="Search models"
+              className="w-75 max-sm:min-w-0 max-sm:flex-1"
+            />
+          </div>
         </div>
       </div>
       {view == null ? (
